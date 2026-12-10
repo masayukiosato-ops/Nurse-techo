@@ -534,6 +534,10 @@ textarea { resize:vertical; line-height:1.75; }
       <!-- 基本情報 -->
       <div class="card">
         <div class="card-title"><div class="card-title-dot"></div>基本情報</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
+          <button type="button" onclick="importFrom14Koumoku()" style="padding:8px 14px;background:#0288d1;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">📥 14項目ツールから患者情報を引用</button>
+          <span style="font-size:.78rem;color:#888;align-self:center;">年齢・疾患・既往歴・経過と、未充足項目の観察ポイントを取り込みます（同じブラウザの場合）</span>
+        </div>
         <div class="form-row cols-3">
           <div class="form-group">
             <label class="req">実習日</label>
@@ -1050,6 +1054,8 @@ function showDetail(id) {
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           TXT
         </button>
+        <button class="btn btn-sm" style="background:#fdf0f5;color:#b03060;border:1px solid #e8b4c8;" onclick="sendRecordToKanrenzu(${id})">🩺 関連図へ送る</button>
+        <button class="btn btn-sm" style="background:#eef6ee;color:#4a7d5a;border:1px solid #b0d4bc;" onclick="sendRecordTo14k(${id})">🔄 14項目へ送る</button>
         <button class="btn btn-delete btn-sm" onclick="openDeleteModal(${id})">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
           削除
@@ -1274,6 +1280,12 @@ const PROVIDERS = {
 };
 
 let aiSettings = JSON.parse(localStorage.getItem('nurseAISettings') || '{"provider":"gemini","model":"gemini-2.5-flash","apiKey":""}');
+// ── 3ツール共通キー（gemini_api_key）と同期 ──
+try {
+  const sharedKey = localStorage.getItem('gemini_api_key');
+  if (sharedKey && aiSettings.provider === 'gemini' && !aiSettings.apiKey) aiSettings.apiKey = sharedKey;
+  if (aiSettings.provider === 'gemini' && aiSettings.apiKey) localStorage.setItem('gemini_api_key', aiSettings.apiKey);
+} catch(e) {}
 
 function loadSettingsUI() {
   selectProvider(aiSettings.provider, false);
@@ -1306,6 +1318,7 @@ function onApiKeyInput() {
   aiSettings.apiKey = document.getElementById('apiKeyInput').value.trim();
   updateKeyStatus();
   saveSettings();
+  try { if (aiSettings.provider === 'gemini') { if (aiSettings.apiKey) localStorage.setItem('gemini_api_key', aiSettings.apiKey); else localStorage.removeItem('gemini_api_key'); } } catch(e) {}
 }
 
 function updateKeyStatus() {
@@ -1328,6 +1341,7 @@ function clearApiKey() {
   aiSettings.apiKey = '';
   updateKeyStatus();
   saveSettings();
+  try { if (aiSettings.provider === 'gemini') localStorage.removeItem('gemini_api_key'); } catch(e) {}
   showToast('APIキーをクリアしました');
 }
 
@@ -1629,5 +1643,63 @@ window.addEventListener('appinstalled', () => {
     </div>
   </div>
 </div>
+
+<script>
+// ── 3ツール連動（14項目ツール／関連図メーカー）──
+function nurseCaseLabel(r){ return ((r.age||'')+'歳 '+(r.gender||'')+' '+(r.disease||'')).trim() + (r.title ? '（'+r.title+'）' : ''); }
+
+function sendRecordToKanrenzu(id){
+  const r = records.find(x=>x.id===id); if(!r) return;
+  const payload = { version:1, savedAt:new Date().toISOString(), recordDate:r.date, caseLabel:nurseCaseLabel(r), recordId:r.id, text:recordToText(r) };
+  try { localStorage.setItem('nurse_techo_record_json', JSON.stringify(payload)); } catch(e) {}
+  showToast('関連図ツールへ送信しました ✓');
+  if (confirm('この記録を関連図ツールへ送りました。\n関連図ツールを別タブで開きますか？（開いたら「📔 ナース手帖から引用」を押してください）')) {
+    window.open('https://masayukiosato-ops.github.io/kanrenzu/', '_blank');
+  }
+}
+
+function sendRecordTo14k(id){
+  const r = records.find(x=>x.id===id); if(!r) return;
+  const payload = { version:1, savedAt:new Date().toISOString(), caseLabel:nurseCaseLabel(r),
+    inputs:{
+      vitals:r.soapVital||'',
+      resp_circ:[r.soapPhysical, r.soapO].filter(Boolean).join('\n'),
+      communication:r.soapS||'',
+      other_info: r.soapA ? '【ナース手帖のアセスメント（'+(r.date||'')+'）】\n'+r.soapA : '',
+      learning:r.learning||''
+    } };
+  try { localStorage.setItem('nurse_techo_to_14k', JSON.stringify(payload)); } catch(e) {}
+  showToast('14項目ツールへ送信しました ✓');
+  if (confirm('この記録を14項目ツールへ送りました（再アセスメント用）。\n14項目ツールを別タブで開きますか？')) {
+    window.open('https://masayukiosato-ops.github.io/14koumoku/', '_blank');
+  }
+}
+
+function importFrom14Koumoku(){
+  let payload = null;
+  try { const raw = localStorage.getItem('shared_nursing_assessment_json'); if (raw) payload = JSON.parse(raw); } catch(e) {}
+  if (!payload || !payload.inputs) { showToast('14項目ツールのデータが見つかりません（同じブラウザで先に分析してください）'); return; }
+  const when = payload.savedAt ? new Date(payload.savedAt).toLocaleString('ja-JP') : '日時不明';
+  if (!confirm('14項目ツールから引用します。\n\n保存日時：'+when+'\n事例：'+(payload.caseLabel||'（なし）')+'\n\nよろしいですか？')) return;
+  const d = payload.inputs;
+  const ageMatch = (d.age_sex||'').match(/(\d+)/);
+  if (ageMatch) document.getElementById('inputAge').value = ageMatch[1];
+  if ((d.age_sex||'').includes('女性')) setGender('女性'); else if ((d.age_sex||'').includes('男性')) setGender('男性');
+  if (d.diagnosis) document.getElementById('inputDisease').value = d.diagnosis;
+  if (d.pre_other) document.getElementById('inputHistory').value = d.pre_other;
+  const adm = [d.treatment, d.hospital_days].filter(Boolean).join('／');
+  if (adm) document.getElementById('inputAdmission').value = adm;
+  const res = payload.results;
+  if (res && Array.isArray(res.items)) {
+    const targets = res.items.filter(i=>i.status==='unfulfilled'||i.status==='partial');
+    if (targets.length && !document.getElementById('soapA').value) {
+      const label = {unfulfilled:'未充足', partial:'部分充足'};
+      document.getElementById('soapA').value = '【14項目アセスメントより（観察の視点）】\n' + targets.map(i=>'◆'+i.title+'【'+(label[i.status]||i.status)+'】'+(i.summary||'')+(i.nursing_points ? '／'+i.nursing_points : '')).join('\n');
+    }
+  }
+  if (typeof updateDevStage === 'function') updateDevStage();
+  showToast('14項目ツールから引用しました ✓');
+}
+</script>
 </body>
 </html>
