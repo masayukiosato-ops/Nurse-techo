@@ -1605,34 +1605,56 @@ function recordToText(r) {
   return lines.filter(l => l !== null && l !== undefined).join('\n');
 }
 
-function exportTxt(id) {
+async function exportTxt(id) {
   const r = records.find(x => x.id === id);
   if (!r) return;
   const text = recordToText(r);
   const d = fmtDate(r.date);
   const filename = `実習記録_${r.date}_${(r.dept || '').replace(/[/\\]/g, '-')}.txt`;
-  downloadText(text, filename);
-  showToast('テキストファイルを保存しました ✓');
+  if (await downloadText(text, filename)) showToast('テキストファイルを保存しました ✓');
 }
 
-function exportAllTxt() {
+async function exportAllTxt() {
   if (!records.length) { showToast('記録がありません'); return; }
   const divider = '\n' + '═'.repeat(50) + '\n\n';
   const text = records.map(r => recordToText(r)).join(divider);
   const filename = `実習記録_全件_${new Date().toISOString().slice(0,10)}.txt`;
-  downloadText(text, filename);
-  showToast(`${records.length}件をエクスポートしました ✓`);
+  if (await downloadText(text, filename)) showToast(`${records.length}件をエクスポートしました ✓`);
 }
 
-function downloadText(text, filename) {
-  const bom = '\uFEFF'; // BOM付きUTF-8（Windowsメモ帳対応）
-  const blob = new Blob([bom + text], { type: 'text/plain;charset=utf-8' });
+
+// iPhone/iPadはダウンロード属性が効かない（特にホーム画面追加後のPWA）ため、
+// 共有シートで「ファイルに保存」を選べる形にする。PCは従来どおりダウンロード。
+async function saveTextBlobIOSAware(blob, filename) {
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS) {
+    try {
+      const file = new File([blob], filename, { type: 'text/plain' });
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file] });
+        return true;
+      }
+    } catch (e) {
+      if (e && e.name === 'AbortError') return false; // ユーザーが共有をキャンセル
+      // 共有が使えなければ下のダウンロード／表示にフォールバック
+    }
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  return true;
+}
+
+async function downloadText(text, filename) {
+  const bom = '\uFEFF'; // BOM付きUTF-8（Windowsメモ帳対応）
+  const blob = new Blob([bom + text], { type: 'text/plain;charset=utf-8' });
+  return saveTextBlobIOSAware(blob, filename);
 }
 
 renderList();
