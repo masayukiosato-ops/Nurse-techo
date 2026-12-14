@@ -332,17 +332,17 @@ textarea { resize:vertical; line-height:1.75; }
   color: var(--mid-gray); text-transform: uppercase;
   margin-bottom: .8rem; padding-left: .2rem;
 }
-.provider-cards { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin-bottom: 1rem; }
-.provider-card {
+.ai-cards { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; margin-bottom: 1rem; }
+.ai-card {
   border: 2px solid var(--line); border-radius: 10px;
   padding: .9rem 1rem; cursor: pointer; transition: all .15s;
   background: white; text-align: center;
 }
-.provider-card:hover { border-color: var(--sage-light); }
-.provider-card.active { border-color: var(--sage); background: var(--sage-bg); }
-.provider-card-name { font-size: .88rem; font-weight: 600; margin-bottom: 3px; }
-.provider-card-desc { font-size: .7rem; color: var(--mid-gray); }
-.provider-card .provider-icon { font-size: 1.4rem; margin-bottom: .4rem; }
+.ai-card:hover { border-color: var(--sage-light); }
+.ai-card.active { border-color: var(--sage); background: var(--sage-bg); }
+.ai-card-name { font-size: .88rem; font-weight: 600; margin-bottom: 3px; }
+.ai-card-desc { font-size: .7rem; color: var(--mid-gray); }
+.ai-card .ai-icon { font-size: 1.4rem; margin-bottom: .4rem; }
 .api-key-group { position: relative; }
 .api-key-toggle {
   position: absolute; right: .75rem; top: 50%; transform: translateY(-50%);
@@ -748,32 +748,17 @@ h1, h2, h3 { color: var(--series-primary-dark); }
       <div class="page-header">
         <div>
           <div class="page-title">AI 設定</div>
-          <div class="page-sub">使用するAIプロバイダーとAPIキーを設定します</div>
+          <div class="page-sub">Google GeminiのAPIキーとモデルを設定します</div>
         </div>
       </div>
 
       <div class="card">
-        <div class="card-title"><div class="card-title-dot"></div>AIプロバイダーを選択</div>
-        <div class="provider-cards">
-          <div class="provider-card active" id="card-gemini" onclick="selectProvider('gemini')">
-            <div class="provider-icon">✦</div>
-            <div class="provider-card-name">Google Gemini</div>
-            <div class="provider-card-desc">Gemini 1.5 / 2.0</div>
-          </div>
-          <div class="provider-card" id="card-openai" onclick="selectProvider('openai')">
-            <div class="provider-icon">⬡</div>
-            <div class="provider-card-name">OpenAI</div>
-            <div class="provider-card-desc">GPT-4o / GPT-4o mini</div>
-          </div>
-          <div class="provider-card" id="card-anthropic" onclick="selectProvider('anthropic')">
-            <div class="provider-icon">◈</div>
-            <div class="provider-card-name">Anthropic</div>
-            <div class="provider-card-desc">Claude Sonnet / Haiku</div>
-          </div>
-          <div class="provider-card" id="card-openrouter" onclick="selectProvider('openrouter')">
-            <div class="provider-icon">⇄</div>
-            <div class="provider-card-name">OpenRouter</div>
-            <div class="provider-card-desc">複数モデルを一括管理</div>
+        <div class="card-title"><div class="card-title-dot"></div>使用するAI</div>
+        <div class="ai-cards">
+          <div class="ai-card active" id="card-gemini">
+            <div class="ai-icon">✦</div>
+            <div class="ai-card-name">Google Gemini</div>
+            <div class="ai-card-desc">Gemini 3.5 Flash-Lite（無料枠）</div>
           </div>
         </div>
       </div>
@@ -783,7 +768,7 @@ h1, h2, h3 { color: var(--series-primary-dark); }
         <div class="form-group">
           <label id="apiKeyLabel">Google Gemini APIキー</label>
           <div class="api-key-group">
-            <input type="password" id="apiKeyInput" placeholder="APIキーを入力してください" oninput="onApiKeyInput()">
+            <input type="password" id="apiKeyInput" placeholder="AIza... (Google AI Studio APIキー)" oninput="onApiKeyInput()">
             <button class="api-key-toggle" onclick="toggleKeyVisibility()" id="keyToggleBtn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="eyeIcon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
@@ -798,10 +783,8 @@ h1, h2, h3 { color: var(--series-primary-dark); }
           <div class="form-group">
             <label>モデルを選択</label>
             <select id="modelSelect" onchange="saveSettings()">
-              <option value="gemini-2.5-flash">Gemini 2.5 Flash（推奨）</option>
-              <option value="gemini-2.0-flash">Gemini 2.0 Flash（高速）</option>
-              <option value="gemini-1.5-pro">Gemini 1.5 Pro（高精度）</option>
-              <option value="gemini-1.5-flash">Gemini 1.5 Flash（軽量）</option>
+              <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite（無料枠・推奨）</option>
+              <option value="gemini-3.8-flash">Gemini 3.8 Flash（高精度）</option>
             </select>
           </div>
         </div>
@@ -814,7 +797,7 @@ h1, h2, h3 { color: var(--series-primary-dark); }
           <button class="btn btn-outline" onclick="clearApiKey()">クリア</button>
         </div>
 
-        <div class="info-box" id="providerInfo">
+        <div class="info-box" id="aiInfo">
           Google AI Studio（<a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>）で無料のAPIキーを取得できます。APIキーはこのデバイスのみに保存され、外部に送信されません。
         </div>
       </div>
@@ -1282,91 +1265,46 @@ function confirmDelete() {
 // 新規ボタン押下時はフォームをリセット（編集モード解除）
 
 
-// ===== AI プロバイダー設定 =====
-const PROVIDERS = {
-  gemini: {
-    label: 'Google Gemini APIキー',
-    models: [
-      {value:'gemini-2.5-flash', label:'Gemini 2.5 Flash（推奨）'},
-      {value:'gemini-2.0-flash',               label:'Gemini 2.0 Flash（高速）'},
-      {value:'gemini-1.5-pro',                 label:'Gemini 1.5 Pro（高精度）'},
-      {value:'gemini-1.5-flash',               label:'Gemini 1.5 Flash（軽量）'},
-    ],
-    info: 'Google AI Studio（<a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>）で無料のAPIキーを取得できます。',
-    placeholder: 'AIzaSy...',
-  },
-  openai: {
-    label: 'OpenAI APIキー',
-    models: [
-      {value:'gpt-5',        label:'GPT-5（最高精度）'},
-      {value:'gpt-5-mini',   label:'GPT-5 mini（高速・低コスト）'},
-      {value:'gpt-4o',       label:'GPT-4o（旧世代・安定）'},
-      {value:'gpt-4o-mini',  label:'GPT-4o mini（旧世代・軽量）'},
-    ],
-    info: '<a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com</a> でAPIキーを取得できます。',
-    placeholder: 'sk-...',
-  },
-  anthropic: {
-    label: 'Anthropic APIキー',
-    models: [
-      {value:'claude-sonnet-4-20250514', label:'Claude Sonnet 4（推奨）'},
-      {value:'claude-haiku-4-5-20251001', label:'Claude Haiku 4.5（高速）'},
-    ],
-    info: '<a href="https://console.anthropic.com/" target="_blank">console.anthropic.com</a> でAPIキーを取得できます。',
-    placeholder: 'sk-ant-...',
-  },
-  openrouter: {
-    label: 'OpenRouter APIキー',
-    models: [
-      {value:'google/gemini-2.0-flash-exp:free', label:'Gemini 2.0 Flash（無料）'},
-      {value:'openai/gpt-4o-mini',               label:'GPT-4o mini'},
-      {value:'anthropic/claude-3-haiku',          label:'Claude 3 Haiku'},
-    ],
-    info: '<a href="https://openrouter.ai/keys" target="_blank">openrouter.ai</a> でAPIキーを取得できます。複数のモデルをまとめて使えます。',
-    placeholder: 'sk-or-...',
-  },
-};
+// ===== AI設定（Gemini専用） =====
+const GEMINI_MODELS = [
+  {value:'gemini-3.5-flash-lite', label:'Gemini 3.5 Flash-Lite（無料枠・推奨）'},
+  {value:'gemini-3.8-flash',       label:'Gemini 3.8 Flash（高精度）'},
+];
+const GEMINI_INFO = 'Google AI Studio（<a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>）で無料のAPIキーを取得できます。';
 
-let aiSettings = JSON.parse(localStorage.getItem('nurseAISettings') || '{"provider":"gemini","model":"gemini-2.5-flash","apiKey":""}');
-// ── 3ツール共通キー（gemini_api_key）と同期 ──
+let aiSettings = { provider: 'gemini', model: 'gemini-3.5-flash-lite', apiKey: '' };
+try {
+  const saved = JSON.parse(localStorage.getItem('nurseAISettings') || '{}');
+  // 旧版で他社AIを選んでいた場合は、そのキーを持ち越さずGeminiとして初期化する
+  if (saved && saved.provider === 'gemini') {
+    aiSettings.model = GEMINI_MODELS.some(m => m.value === saved.model) ? saved.model : 'gemini-3.5-flash-lite';
+    aiSettings.apiKey = saved.apiKey || '';
+  }
+} catch(e) {}
+// ── 共通キー（gemini_api_key）と同期 ──
 try {
   const sharedKey = localStorage.getItem('gemini_api_key');
-  if (sharedKey && aiSettings.provider === 'gemini' && !aiSettings.apiKey) aiSettings.apiKey = sharedKey;
-  if (aiSettings.provider === 'gemini' && aiSettings.apiKey) localStorage.setItem('gemini_api_key', aiSettings.apiKey);
+  if (sharedKey && !aiSettings.apiKey) aiSettings.apiKey = sharedKey;
+  if (aiSettings.apiKey) localStorage.setItem('gemini_api_key', aiSettings.apiKey);
 } catch(e) {}
 
 function loadSettingsUI() {
-  selectProvider(aiSettings.provider, false);
+  document.getElementById('apiKeyLabel').textContent = 'Google Gemini APIキー';
+  document.getElementById('apiKeyInput').placeholder = 'AIza... (Google AI Studio APIキー)';
+  const sel = document.getElementById('modelSelect');
+  sel.innerHTML = GEMINI_MODELS.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
+  sel.value = GEMINI_MODELS.some(m => m.value === aiSettings.model) ? aiSettings.model : 'gemini-3.5-flash-lite';
+  aiSettings.model = sel.value;
+  document.getElementById('aiInfo').innerHTML = GEMINI_INFO + ' APIキーはこのデバイスのみに保存され、外部に送信されません。';
   document.getElementById('apiKeyInput').value = aiSettings.apiKey || '';
   updateKeyStatus();
-}
-
-function selectProvider(provider, save=true) {
-  aiSettings.provider = provider;
-  // Update card UI
-  Object.keys(PROVIDERS).forEach(k => {
-    document.getElementById('card-' + k)?.classList.toggle('active', k === provider);
-  });
-  const p = PROVIDERS[provider];
-  // Update label
-  document.getElementById('apiKeyLabel').textContent = p.label;
-  document.getElementById('apiKeyInput').placeholder = p.placeholder;
-  // Update models
-  const sel = document.getElementById('modelSelect');
-  sel.innerHTML = p.models.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
-  // Restore saved model if it matches
-  if (aiSettings.model) sel.value = aiSettings.model;
-  aiSettings.model = sel.value;
-  // Update info
-  document.getElementById('providerInfo').innerHTML = p.info + ' APIキーはこのデバイスのみに保存され、外部に送信されません。';
-  if (save) saveSettings();
 }
 
 function onApiKeyInput() {
   aiSettings.apiKey = document.getElementById('apiKeyInput').value.trim();
   updateKeyStatus();
   saveSettings();
-  try { if (aiSettings.provider === 'gemini') { if (aiSettings.apiKey) localStorage.setItem('gemini_api_key', aiSettings.apiKey); else localStorage.removeItem('gemini_api_key'); } } catch(e) {}
+  try { if (aiSettings.apiKey) localStorage.setItem('gemini_api_key', aiSettings.apiKey); else localStorage.removeItem('gemini_api_key'); } catch(e) {}
 }
 
 function updateKeyStatus() {
@@ -1389,12 +1327,14 @@ function clearApiKey() {
   aiSettings.apiKey = '';
   updateKeyStatus();
   saveSettings();
-  try { if (aiSettings.provider === 'gemini') localStorage.removeItem('gemini_api_key'); } catch(e) {}
+  try { localStorage.removeItem('gemini_api_key'); } catch(e) {}
   showToast('APIキーをクリアしました');
 }
 
 function saveSettings() {
-  aiSettings.model = document.getElementById('modelSelect').value;
+  aiSettings.provider = 'gemini';
+  const m = document.getElementById('modelSelect').value;
+  aiSettings.model = GEMINI_MODELS.some(x => x.value === m) ? m : 'gemini-3.5-flash-lite';
   localStorage.setItem('nurseAISettings', JSON.stringify(aiSettings));
 }
 
@@ -1416,9 +1356,10 @@ async function testConnection() {
   }
 }
 
-// ===== 統一AI呼び出し関数 =====
+// ===== AI呼び出し関数（Gemini専用） =====
 async function callAI(prompt, maxTokens = 3000) {
-  const { provider, model, apiKey } = aiSettings;
+  const apiKey = aiSettings.apiKey;
+  const model = GEMINI_MODELS.some(m => m.value === aiSettings.model) ? aiSettings.model : 'gemini-3.5-flash-lite';
   if (!apiKey) throw new Error('APIキーが設定されていません。「AI設定」タブで設定してください。');
 
   const timeout = new Promise((_, reject) =>
@@ -1428,15 +1369,15 @@ async function callAI(prompt, maxTokens = 3000) {
   async function doFetch() {
     let res, data;
 
-    // --- Google Gemini ---
-    if (provider === 'gemini') {
+    {
+
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
       res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: maxTokens, temperature: 0.7 }
+          generationConfig: { maxOutputTokens: maxTokens }
         })
       });
       data = await res.json();
@@ -1444,48 +1385,6 @@ async function callAI(prompt, maxTokens = 3000) {
       return data.candidates?.[0]?.content?.parts?.[0]?.text || 'レスポンスが空でした';
     }
 
-    // --- OpenAI ---
-    if (provider === 'openai') {
-      res = await fetch('https://api.openai.com/v1/chat/completions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
-        body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] })
-      });
-      data = await res.json();
-      if (data.error) throw new Error(data.error.message);
-      return data.choices?.[0]?.message?.content || 'レスポンスが空でした';
-    }
-
-    // --- Anthropic ---
-    if (provider === 'anthropic') {
-      res = await fetch('https://api.anthropic.com/v1/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] })
-      });
-      data = await res.json();
-      if (data.error) throw new Error(data.error.error?.message || JSON.stringify(data.error));
-      return data.content?.map(c => c.text || '').join('') || 'レスポンスが空でした';
-    }
-
-    // --- OpenRouter ---
-    if (provider === 'openrouter') {
-      res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${apiKey}`,
-          'HTTP-Referer': 'https://nurse-techo.app',
-          'X-Title': 'ナース手帖'
-        },
-        body: JSON.stringify({ model, max_tokens: maxTokens, messages: [{ role: 'user', content: prompt }] })
-      });
-      data = await res.json();
-      if (data.error) throw new Error(data.error.message);
-      return data.choices?.[0]?.message?.content || 'レスポンスが空でした';
-    }
-
-    throw new Error('不明なプロバイダーです');
   }
 
   return Promise.race([doFetch(), timeout]);
@@ -1783,5 +1682,3 @@ function importFrom14Koumoku(){
 </script>
 </body>
 </html>
-
-
