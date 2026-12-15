@@ -466,6 +466,22 @@ h1, h2, h3 { color: var(--series-primary-dark); }
 }
 .series-nav-link:hover { border-color: var(--series-accent); }
 .series-nav-link.active { background: var(--series-accent); border-color: var(--series-accent); color: #fff; font-weight: 700; }
+
+/* ===== レポート（A4一枚） ===== */
+
+#reportModal{display:none;position:fixed;inset:0;background:rgba(20,30,25,.55);z-index:2000;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
+#reportModal.show{display:flex;}
+#reportModal .modal{background:#fff;border-radius:14px;padding:1.2rem;box-shadow:0 12px 40px rgba(0,0,0,.25);}
+#reportModal .modal-title{font-weight:700;font-size:1.05rem;margin-bottom:.5rem;color:#22302a;}
+.report-modal-box{max-width:760px;width:94vw;max-height:92vh;overflow:auto;text-align:left;}
+.report-textarea{width:100%;min-height:52vh;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:.92rem;line-height:1.9;padding:1rem;border:1px solid #d8d2c4;border-radius:8px;background:#fffdf7;box-sizing:border-box;}
+.report-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.8rem;}
+#reportPrintArea{display:none;}
+@media print{
+body.report-printing > *:not(#reportPrintArea){display:none!important;}
+body.report-printing #reportPrintArea{display:block!important;font-family:"Hiragino Mincho ProN","Yu Mincho",serif;font-size:11pt;line-height:1.9;white-space:pre-wrap;padding:0;}
+@page{size:A4;margin:18mm;}
+}
 </style>
 </head>
 <body>
@@ -1087,6 +1103,7 @@ function showDetail(id) {
         <button class="btn btn-sm" style="background:#fdf0f5;color:#b03060;border:1px solid #e8b4c8;" onclick="sendRecordToKanrenzu(${id})">🩺 関連図へ送る</button>
         <button class="btn btn-sm" style="background:#eef6ee;color:#4a7d5a;border:1px solid #b0d4bc;" onclick="sendRecordTo14k(${id})">🔄 14項目へ送る</button>
         <button class="btn btn-sm" style="background:#fdf6ec;color:#8a6d3b;border:1px solid #e8d5ae;" onclick="sendRecordToMatome(${id})">🌿 まとめへ送る</button>
+<button class="btn btn-sm" style="background:#eef2fb;color:#3d5a99;border:1px solid #bccdea;" onclick="openReport(${id})">📄 レポート</button>
         <button class="btn btn-delete btn-sm" onclick="openDeleteModal(${id})">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 01-2 2H8a2 2 0 01-2-2L5 6"/></svg>
           削除
@@ -1596,6 +1613,24 @@ window.addEventListener('appinstalled', () => {
 </script>
 
 <!-- 削除確認モーダル -->
+
+<div class="modal-overlay" id="reportModal">
+<div class="modal report-modal-box">
+<div class="modal-title">📄 レポート（A4一枚）</div>
+<div style="font-size:.8rem;color:#7a7264;margin-bottom:.6rem;">入力内容を文章化しました。自由に直してから、コピー・保存・印刷できます。</div>
+<textarea class="report-textarea" id="reportText" oninput="updateReportCount()"></textarea>
+<div style="font-size:.75rem;color:#7a7264;margin-top:.3rem;"><span id="reportCount">0</span>文字（A4一枚の目安：800〜1,100文字）</div>
+<div class="report-actions">
+<button class="btn btn-sm" style="background:#eef2fb;color:#3d5a99;border:1px solid #bccdea;" id="reportAiBtn" onclick="aiReport()">✨ AIで文章化</button>
+<button class="btn btn-sm" onclick="resetReportTemplate()">テンプレートに戻す</button>
+<button class="btn btn-sm" onclick="copyReport()">コピー</button>
+<button class="btn btn-sm" onclick="exportReportTxt()">TXT保存</button>
+<button class="btn btn-sm" onclick="printReport()">印刷</button>
+<button class="btn btn-sm" onclick="closeReport()">閉じる</button>
+</div>
+</div>
+</div>
+<div id="reportPrintArea"></div>
 <div class="modal-overlay" id="deleteModal">
   <div class="modal">
     <div class="modal-icon">
@@ -1678,6 +1713,134 @@ function importFrom14Koumoku(){
   }
   if (typeof updateDevStage === 'function') updateDevStage();
   showToast('14項目ツールから引用しました ✓');
+}
+</script>
+
+<script>
+// ===== レポート（A4一枚） =====
+let reportRecordId = null;
+function reportSentence(t){
+t = (t||'').trim();
+if(!t) return '';
+return /[。！？]$/.test(t)? t: t + '。';
+}
+function buildReportText(r){
+const d = fmtDate(r.date);
+const who = [r.age? r.age + '歳': '', r.gender || ''].filter(Boolean).join('・');
+const lines = [];
+lines.push('実習記録レポート');
+lines.push('実習日：' + d.full + (r.dept? '　実習科：' + r.dept: '') + (r.title? '　テーマ：' + r.title: ''));
+lines.push('');
+lines.push('\u3010患者概要\u3011');
+let overview = '';
+if(who || r.disease) overview += '対象は' + (who? who + 'の': '') + '患者で、主疾患は' + (r.disease || '―') + 'である。';
+if(r.history) overview += '既往歴・合併症として' + reportSentence(r.history);
+if(r.admission) overview += '入院目的・経過は、' + reportSentence(r.admission);
+lines.push(overview || '（患者情報が未入力です）');
+lines.push('');
+lines.push('\u3010情報\u3011');
+if(r.soapS) lines.push('患者は「' + r.soapS.trim().replace(/\n+/g,'／') + '」と話していた。');
+const oParts = [];
+if(r.soapVital) oParts.push('バイタルサインは、' + r.soapVital.trim().replace(/\n+/g,'、'));
+if(r.soapPhysical) oParts.push('フィジカルアセスメントでは、' + r.soapPhysical.trim().replace(/\n+/g,'、'));
+if(r.soapO) oParts.push(r.soapO.trim().replace(/\n+/g,' '));
+lines.push(oParts.length? reportSentence(oParts.join('。')): '（客観的データが未入力です）');
+lines.push('');
+lines.push('\u3010アセスメント\u3011');
+lines.push(r.soapA? reportSentence(r.soapA.trim()): '（アセスメントが未入力です）');
+lines.push('');
+lines.push('\u3010看護計画\u3011');
+lines.push(r.soapP? reportSentence(r.soapP.trim()): '（看護計画が未入力です）');
+if(r.learning || r.issue){
+lines.push('');
+lines.push('\u3010学びと今後の課題\u3011');
+if(r.learning) lines.push(reportSentence(r.learning.trim()));
+if(r.issue) lines.push('今後は、' + reportSentence(r.issue.trim()));
+}
+return lines.join('\n');
+}
+function updateReportCount(){
+document.getElementById('reportCount').textContent = document.getElementById('reportText').value.length;
+}
+function openReport(id){
+const r = records.find(x=>x.id===id);
+if(!r) return;
+reportRecordId = id;
+document.getElementById('reportText').value = buildReportText(r);
+updateReportCount();
+document.getElementById('reportModal').classList.add('show');
+}
+function closeReport(){ document.getElementById('reportModal').classList.remove('show');}
+function resetReportTemplate(){
+const r = records.find(x=>x.id===reportRecordId);
+if(!r) return;
+document.getElementById('reportText').value = buildReportText(r);
+updateReportCount();
+showToast('テンプレートに戻しました');
+}
+async function aiReport(){
+const r = records.find(x=>x.id===reportRecordId);
+if(!r) return;
+const btn = document.getElementById('reportAiBtn');
+btn.disabled = true; btn.textContent = '文章化中…';
+const prompt = `看護学生の実習記録を、A4用紙一枚程度（800〜1,100文字）のレポート文章にまとめてください。
+
+厳守事項：
+- 下の入力内容にある事実だけを使うこと。入力にない情報・数値・出来事を創作しないこと。
+- アセスメントと看護計画は、学生が書いた内容の意味を変えずに、文章としてつなげること。新しい判断や計画を追加しないこと。
+- 患者が特定できる情報は入れないこと。
+- 構成は次の見出しの順にすること：実習記録レポート（実習日・実習科・テーマ）／\u3010患者概要\u3011／\u3010情報\u3011／\u3010アセスメント\u3011／\u3010看護計画\u3011／\u3010学びと今後の課題\u3011（学び・課題が空なら省略）。
+- 文体は「である」調。見出し以外の前置きや説明は書かないこと。
+
+入力内容：
+実習日：${fmtDate(r.date).full}
+実習科：${r.dept||''}
+テーマ：${r.title||''}
+年齢・性別：${r.age||''}歳 ${r.gender||''}
+主疾患：${r.disease||''}
+既往歴・合併症：${r.history||''}
+入院目的・経過：${r.admission||''}
+S（患者の言葉）：${r.soapS||''}
+O（バイタル）：${r.soapVital||''}
+O（フィジカル）：${r.soapPhysical||''}
+O（その他）：${r.soapO||''}
+A（アセスメント）：${r.soapA||''}
+P（看護計画）：${r.soapP||''}
+学んだこと：${r.learning||''}
+次回への課題：${r.issue||''}`;
+try{
+const text = await callAI(prompt, 2000);
+document.getElementById('reportText').value = text.trim();
+updateReportCount();
+showToast('AIで文章化しました。内容を確認してください');
+}catch(e){
+showToast(e.message || 'AI文章化に失敗しました');
+}finally{
+btn.disabled = false; btn.textContent = '✨ AIで文章化';
+}
+}
+async function copyReport(){
+const text = document.getElementById('reportText').value;
+try{ await navigator.clipboard.writeText(text); showToast('コピーしました ✓');}
+catch(e){
+const ta = document.getElementById('reportText');
+ta.select(); document.execCommand('copy'); showToast('コピーしました ✓');
+}
+}
+async function exportReportTxt(){
+const r = records.find(x=>x.id===reportRecordId);
+const text = document.getElementById('reportText').value;
+const filename = '実習レポート_' + (r? r.date: '') + '.txt';
+if(await downloadText(text, filename)) showToast('レポートを保存しました ✓');
+}
+function printReport(){
+const area = document.getElementById('reportPrintArea');
+area.textContent = document.getElementById('reportText').value;
+document.body.classList.add('report-printing');
+const cleanup = () => { document.body.classList.remove('report-printing'); window.removeEventListener('afterprint', cleanup);};
+window.addEventListener('afterprint', cleanup);
+window.print();
+setTimeout(cleanup, 1000);
 }
 </script>
 </body>
