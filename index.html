@@ -1728,7 +1728,7 @@ function buildReportText(r){
 const d = fmtDate(r.date);
 const who = [r.age? r.age + '歳': '', r.gender || ''].filter(Boolean).join('・');
 const lines = [];
-lines.push('実習記録レポート');
+lines.push('アセスメントレポート');
 lines.push('実習日：' + d.full + (r.dept? '　実習科：' + r.dept: '') + (r.title? '　テーマ：' + r.title: ''));
 lines.push('');
 lines.push('\u3010患者概要\u3011');
@@ -1748,9 +1748,6 @@ lines.push(oParts.length? reportSentence(oParts.join('。')): '（客観的デ�
 lines.push('');
 lines.push('\u3010アセスメント\u3011');
 lines.push(r.soapA? reportSentence(r.soapA.trim()): '（アセスメントが未入力です）');
-lines.push('');
-lines.push('\u3010看護計画\u3011');
-lines.push(r.soapP? reportSentence(r.soapP.trim()): '（看護計画が未入力です）');
 if(r.learning || r.issue){
 lines.push('');
 lines.push('\u3010学びと今後の課題\u3011');
@@ -1783,13 +1780,13 @@ const r = records.find(x=>x.id===reportRecordId);
 if(!r) return;
 const btn = document.getElementById('reportAiBtn');
 btn.disabled = true; btn.textContent = '文章化中…';
-const prompt = `看護学生の実習記録を、A4用紙一枚程度（800〜1,100文字）のレポート文章にまとめてください。
+const prompt = `看護学生の実習記録のアセスメントを、A4用紙一枚程度（800〜1,100文字）のレポート文章にまとめてください。看護計画は含めないでください。
 
 厳守事項：
 - 下の入力内容にある事実だけを使うこと。入力にない情報・数値・出来事を創作しないこと。
-- アセスメントと看護計画は、学生が書いた内容の意味を変えずに、文章としてつなげること。新しい判断や計画を追加しないこと。
+- アセスメントは、学生が書いた内容の意味を変えずに、文章としてつなげること。新しい判断を追加しないこと。
 - 患者が特定できる情報は入れないこと。
-- 構成は次の見出しの順にすること：実習記録レポート（実習日・実習科・テーマ）／\u3010患者概要\u3011／\u3010情報\u3011／\u3010アセスメント\u3011／\u3010看護計画\u3011／\u3010学びと今後の課題\u3011（学び・課題が空なら省略）。
+- 構成は次の見出しの順にすること：アセスメントレポート（実習日・実習科・テーマ）／\u3010患者概要\u3011／\u3010情報\u3011／\u3010アセスメント\u3011／\u3010学びと今後の課題\u3011（学び・課題が空なら省略）。看護計画の節は作らないこと。アセスメントだけで文章化すること。
 - 文体は「である」調。見出し以外の前置きや説明は書かないこと。
 - アセスメントの節は、次の基準（思考ステップ）で書くこと：
   ①現在の状態（S・Oデータの統合と要約。数字や発言など根拠を含める。根拠が入力に存在しない内容は書かない）
@@ -1811,7 +1808,6 @@ O（バイタル）：${r.soapVital||''}
 O（フィジカル）：${r.soapPhysical||''}
 O（その他）：${r.soapO||''}
 A（アセスメント）：${r.soapA||''}
-P（看護計画）：${r.soapP||''}
 学んだこと：${r.learning||''}
 次回への課題：${r.issue||''}`;
 try{
