@@ -727,7 +727,7 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
                 プランを提案
               </button>
             </div>
-            <div style="font-size:.74rem;color:var(--mid-gray);margin-bottom:.8rem;">アセスメント内容をもとに、Op・Tp・Epの看護計画案を提案します。</div>
+            <div style="font-size:.74rem;color:var(--mid-gray);margin-bottom:.8rem;">アセスメントをもとに、看護診断（PES方式）→優先順位→目標（RUMBA）→Op・Tp・Epの計画案を提案します。</div>
             <div class="ai-result" id="aiPlanResult"><span class="ai-placeholder">ここにプラン提案が表示されます</span></div>
           </div>
           <div class="form-group">
@@ -949,12 +949,18 @@ async function runPlan() {
   const oData = document.getElementById('soapO').value || '未入力';
   const devStage = dev ? dev.stage : '不明';
 
-  const prompt1 = `看護学生の実習です。以下の情報から【Op（観察計画）】と【Tp（援助計画）】を各3項目、箇条書きで提案してください。
+  const prompt1 = `看護学生の実習です。アセスメント後に看護診断を行い、計画立案する流れで提案してください。入力にない事実・数字は作らないこと。情報が足りない点は「情報不足」と書くこと。
 患者：${age}歳 ${disease} 発達段階：${devStage}
 A：${aData}
-S：${sData} O：${oData}`;
+S：${sData} O：${oData}
 
-  const prompt2 = `看護学生の実習です。以下の情報から【Ep（教育計画）】を3項目、箇条書きで提案してください。最後に1文で注意事項を添えてください。
+次の順で出力してください。
+1. 【看護診断（PES方式）】「E（原因・要因）に関連するP（問題）…S（徴候・症状）」の形で1つ。看護師が独自に予防・緩和・解決できる健康問題に絞ること。医師と共同で解決する問題は【共同問題】として分けて書くこと。
+2. 【優先順位】マズローのニード階層で、なぜこの問題を優先するかを1文で。患者本人の価値観で順序が変わりうる点にも触れること。
+3. 【目標】長期目標（数週間以降）と短期目標（数時間〜数日以内）を各1つ。RUMBAの法則（Real現実的・Understandable理解できる・Measurable測定できる・Behavioral行動できる・Achievable達成できる）に沿い、達成度が測定できる動詞（述べる・実施する・実演する等）を使うこと。「大きい・普通」など人によって理解が異なる表現は避けること。
+4. 【Op（観察計画）】と【Tp（援助計画）】を各3項目、箇条書きで。誰が読んでも同じ行動がとれるよう、5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識して具体的に書くこと。`;
+
+  const prompt2 = `看護学生の実習です。以下の情報から【Ep（教育計画）】を3項目、箇条書きで提案してください。誰が読んでも同じ行動がとれるよう5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識し、患者のニードや好みを取り入れた個別性のある内容にすること。入力にない事実は作らないこと。最後に、目標達成をどう評価するか（評価基準）を1文で添えてください。
 患者：${age}歳 ${disease} 発達段階：${devStage}
 A：${aData}`;
 
