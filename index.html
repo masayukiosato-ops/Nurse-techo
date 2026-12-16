@@ -457,7 +457,23 @@ h1, h2, h3 { color: var(--series-primary-dark); }
   padding: 8px 14px;
   font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', Meiryo, sans-serif;
 }
-.series-brand { font-weight: 700; color: var(--series-primary-dark); font-size: 1rem; white-space: nowrap; }
+.series-brand { font-weight: 700; color: var(--series-primary-dark); font-size: 1rem; white-space: nowrap; text-decoration: none; }
+a.series-brand:hover { text-decoration: underline; }
+/* 二重ヘッダー対策：シリーズ共通ヘッダーだけを sticky にし、アプリ固有ヘッダーは通常配置。
+   body を縦 flex にして .app が残り高さを使うことで、ヘッダー2段分の溢れを防ぐ。 */
+body { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.series-header { flex-shrink: 0; }
+header:not(.series-header) { position: static; height: auto; min-height: 60px; flex-wrap: wrap; gap: 4px 12px; padding-top: 8px; padding-bottom: 8px; flex-shrink: 0; }
+.app { flex: 1; min-height: 0; height: auto; }
+.main, .sidebar { min-height: 0; }
+.btn:disabled { opacity: .55; cursor: not-allowed; }
+.ai-box-header { flex-wrap: wrap; gap: .5rem; }
+.ai-box-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
+@media (max-width: 768px) {
+  header:not(.series-header) { padding: 8px 1rem; }
+  .series-nav { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; padding-bottom: 2px; }
+  .series-nav-link { white-space: nowrap; }
+}
 .series-nav { display: flex; gap: 6px; flex-wrap: wrap; }
 .series-nav-link {
   text-decoration: none; color: var(--series-primary-dark);
@@ -492,7 +508,7 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
 </style>
 </head>
 <body>
-<header class="series-header"><div class="series-brand">🩺 看護実習サポート</div><nav class="series-nav"><a class="series-nav-link" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a></nav></header>
+<header class="series-header"><a class="series-brand" href="https://masayukiosato-ops.github.io/" title="トップ（ハブ）へ戻る">🩺 看護実習サポート</a><nav class="series-nav"><a class="series-nav-link" href="https://masayukiosato-ops.github.io/14koumoku/">14項目</a><a class="series-nav-link active" href="https://masayukiosato-ops.github.io/Nurse-techo/">ナース手帖</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/kanrenzu/">関連図</a><a class="series-nav-link" href="https://masayukiosato-ops.github.io/matome/">まとめ</a></nav></header>
 
 
 <header>
@@ -535,7 +551,7 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
 <div class="install-banner" id="installBanner">
   <div class="install-banner-text">
     <strong>📱 ホーム画面に追加</strong>
-    <span>アプリとして使えます。オフラインでも動作します。</span>
+    <span>アプリとして使えます。オフラインで開けるのは、トップページ（ハブ）からホーム画面に追加した場合に限ります。AI機能には通信が必要です。</span>
   </div>
   <button class="btn-install" id="installBtn" onclick="installPWA()">追加する</button>
   <button class="btn-dismiss" onclick="dismissInstall()">✕</button>
@@ -607,7 +623,7 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
         <div class="card-title"><div class="card-title-dot"></div>基本情報</div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
           <button type="button" onclick="importFrom14Koumoku()" style="padding:8px 14px;background:#0288d1;color:#fff;border:none;border-radius:6px;font-weight:bold;cursor:pointer;">📥 14項目ツールから患者情報を引用</button>
-          <span style="font-size:.78rem;color:#888;align-self:center;">年齢・疾患・既往歴・経過と、未充足項目の観察ポイントを取り込みます（同じブラウザの場合）</span>
+          <span style="font-size:.78rem;color:#888;align-self:center;">年齢・疾患・既往歴・経過と、未充足・部分充足（潜在的未充足）項目の観察ポイントを取り込みます（同じブラウザの場合）</span>
         </div>
         <div class="form-row cols-3">
           <div class="form-group">
@@ -708,13 +724,17 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12"/></svg>
                 AI アセスメント支援
               </div>
-              <button class="btn btn-ai btn-sm" onclick="runAssessment()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                分析する
-              </button>
+              <div class="ai-box-actions">
+                <button class="btn btn-outline btn-sm" id="copyAssessmentBtn" onclick="copyAiResult('assessment')" disabled>結果をコピー</button>
+                <button class="btn btn-ai btn-sm" id="assessmentBtn" onclick="runAssessment()">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  分析する
+                </button>
+              </div>
             </div>
             <div style="font-size:.74rem;color:var(--mid-gray);margin-bottom:.8rem;">患者情報・S・Oを入力後に「分析する」を押すと、発達段階・疾患・SOをもとにアセスメントの視点を提示します。</div>
             <div class="ai-result" id="aiResult"><span class="ai-placeholder">ここに分析結果が表示されます</span></div>
+            <div style="font-size:.74rem;color:var(--mid-gray);margin-top:.6rem;">AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。根拠が自分の観察と合っているか、必ず確かめてください。</div>
           </div>
           <div class="form-group">
             <label>A（Assessment）— あなたのアセスメント（AI支援を参考に自分の言葉で記録）</label>
@@ -730,17 +750,21 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
                 AI プラン立案支援
               </div>
-              <button class="btn btn-ai btn-sm" onclick="runPlan()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-                プランを提案
-              </button>
+              <div class="ai-box-actions">
+                <button class="btn btn-outline btn-sm" id="copyPlanBtn" onclick="copyAiResult('plan')" disabled>結果をコピー</button>
+                <button class="btn btn-ai btn-sm" id="planBtn" onclick="runPlan()">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  プランを提案
+                </button>
+              </div>
             </div>
-            <div style="font-size:.74rem;color:var(--mid-gray);margin-bottom:.8rem;">アセスメントをもとに、看護診断（PES方式）→優先順位→目標（RUMBA）→Op・Tp・Epの計画案を提案します。</div>
+            <div style="font-size:.74rem;color:var(--mid-gray);margin-bottom:.8rem;">アセスメントをもとに、看護診断（PES方式）→優先順位→目標（RUMBA）→OP・TP・EPの計画案を提案します。</div>
             <div class="ai-result" id="aiPlanResult"><span class="ai-placeholder">ここにプラン提案が表示されます</span></div>
+            <div style="font-size:.74rem;color:var(--mid-gray);margin-top:.6rem;">AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。根拠が自分の観察と合っているか、必ず確かめてください。</div>
           </div>
           <div class="form-group">
             <label>P（Plan）— 看護計画（AI提案を参考に自分でカスタマイズ）</label>
-            <textarea id="soapP" rows="6" placeholder="Op（観察計画）：&#10;&#10;Tp（援助計画）：&#10;&#10;Ep（教育計画）："></textarea>
+            <textarea id="soapP" rows="6" placeholder="OP（観察計画）：&#10;&#10;TP（援助計画）：&#10;&#10;EP（教育計画）："></textarea>
             <div class="char-count" id="cntP">0文字</div>
           </div>
         </div>
@@ -814,7 +838,7 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
         </div>
 
         <div class="test-btn-row">
-          <button class="btn btn-primary" onclick="testConnection()">
+          <button class="btn btn-primary" id="testConnectionBtn" onclick="testConnection()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:5px"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
             接続テスト
           </button>
@@ -915,10 +939,52 @@ function switchSoap(tab) {
   });
 });
 
+// ── AI実行中の連打防止（全AIボタンを無効化）──
+let aiRunningCount = 0;
+function setAiRunning(delta) {
+  aiRunningCount = Math.max(0, aiRunningCount + delta);
+  const dis = aiRunningCount > 0;
+  ['assessmentBtn','planBtn','testConnectionBtn','reportAiBtn'].forEach(id => {
+    const b = document.getElementById(id);
+    if (b) b.disabled = dis;
+  });
+}
+// ── AI結果のコピー（表示文ではなく保持したプレーンテキストをコピー）──
+let lastAssessmentText = '';
+let lastPlanText = '';
+function setAiResultText(kind, text) {
+  if (kind === 'assessment') lastAssessmentText = text || '';
+  else lastPlanText = text || '';
+  const b = document.getElementById(kind === 'assessment' ? 'copyAssessmentBtn' : 'copyPlanBtn');
+  if (b) b.disabled = !text;
+}
+async function copyAiResult(kind) {
+  const text = kind === 'assessment' ? lastAssessmentText : lastPlanText;
+  if (!text) { showToast('コピーできるAI結果がまだありません'); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('AI結果をコピーしました ✓');
+  } catch(e) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let okCopy = false;
+    try { okCopy = document.execCommand('copy'); } catch(_) {}
+    ta.remove();
+    showToast(okCopy ? 'AI結果をコピーしました ✓' : 'コピーできませんでした。結果を長押し／選択して手動でコピーしてください');
+  }
+}
+
 async function runAssessment() {
+  if (aiRunningCount > 0) { showToast('AI処理中です。終わるまでお待ちください'); return; }
   const age = document.getElementById('inputAge').value;
   const disease = document.getElementById('inputDisease').value;
   if(!age || !disease) { showToast('年齢と主疾患を入力してください'); return; }
+  setAiRunning(1);
+  setAiResultText('assessment', '');
+  try {
 
   const dev = getDevStage(age);
   const resultEl = document.getElementById('aiResult');
@@ -933,7 +999,7 @@ async function runAssessment() {
 S：${sData}
 O：${oData}`;
 
-  const prompt2 = `看護学生の実習記録です。以下のS・Oデータから、次の基準でアセスメントの考え方を示してください：①現在の状態（S・Oの統合と要約、根拠の数字・発言を含む）②要因の分析（【体力・身体機能面】【意志力・意欲・認識面】【知識・技術・理解面】【環境・サポート面】の4視点で分け、一番大きな阻害要因を示す）③今後の予測（【強み】と【リスク】）④結論の文章例（「対象者は現在＜①の状態＞であり、＜②の要因＞によって＜③のリスク＞が生じるおそれがある。そのため、＜④看護の方向性・必要な援助＞が必要である。」の型。状態の判断：未充足／潜在的未充足も示す）。入力にない事実は創作せず、不足する視点は「情報不足」と書いてください。
+  const prompt2 = `看護学生の実習記録です。以下のS・Oデータから、次の基準でアセスメントの考え方を示してください：①現在の状態（S・Oの統合と要約、根拠の数字・発言を含む）②要因の分析（【体力・身体機能面】【意志力・意欲・認識面】【知識・技術・理解面】【環境・サポート面】の4視点で分け、一番大きな阻害要因を示す）③今後の予測（【強み】と【リスク】）④結論の文章例（「対象者は現在＜①の状態＞であり、＜②の要因＞によって＜③のリスク＞が生じるおそれがある。この項目は＜未充足／潜在的未充足＞と判断し、＜④看護の方向性・必要な援助＞が必要である。」の型。判断語は必ずこの文中に含めること）。入力にない事実は創作せず、不足する視点は「情報不足」と書いてください。
 患者：${patientInfo}
 S：${sData}
 O：${oData}`;
@@ -944,13 +1010,27 @@ O：${oData}`;
     resultEl.innerHTML = '<span class="spinner"></span>分析中（2/2）...';
     const text2 = await callAI(prompt2, 800);
     const combined = '【発達段階・疾患の視点】\n' + text1 + '\n\n【S・Oからの分析とヒント】\n' + text2;
+    setAiResultText('assessment', combined);
     resultEl.innerHTML = `<div style="white-space:pre-wrap;line-height:1.9;font-size:.84rem;">${escHtml(combined)}</div>`;
   } catch(e) {
     resultEl.innerHTML = `<span style="color:#c17f5a">${escHtml(e.message||'通信エラーが発生しました。再度お試しください。')}</span>`;
   }
+  } finally {
+    setAiRunning(-1);
+  }
 }
 
 async function runPlan() {
+  if (aiRunningCount > 0) { showToast('AI処理中です。終わるまでお待ちください'); return; }
+  // A欄が空のまま主疾患だけで看護診断を作らない（自分のアセスメントが先）
+  const aRaw = document.getElementById('soapA').value.trim();
+  if (!aRaw) {
+    showToast('先にA欄（あなたのアセスメント）を入力してください');
+    document.getElementById('aiPlanResult').innerHTML = '<span style="color:#c17f5a">A欄（アセスメント）が未入力のため、計画支援は実行しません。主疾患だけで看護診断は作りません。まずS・Oをもとに、自分の言葉でA欄を書いてから再度お試しください。</span>';
+    switchSoap('A');
+    document.getElementById('soapA').focus();
+    return;
+  }
   const disease = document.getElementById('inputDisease').value;
   if(!disease) { showToast('主疾患を入力してください'); return; }
 
@@ -959,10 +1039,13 @@ async function runPlan() {
 
   const dev = getDevStage(document.getElementById('inputAge').value);
   const age = document.getElementById('inputAge').value || '不明';
-  const aData = document.getElementById('soapA').value || '未入力';
+  const aData = aRaw;
   const sData = document.getElementById('soapS').value || '未入力';
-  const oData = document.getElementById('soapO').value || '未入力';
+  const oData = `バイタル：${document.getElementById('soapVital').value||'未入力'} / フィジカル：${document.getElementById('soapPhysical').value||'未入力'} / その他：${document.getElementById('soapO').value||'未入力'}`;
   const devStage = dev ? dev.stage : '不明';
+  setAiRunning(1);
+  setAiResultText('plan', '');
+  try {
 
   const prompt1 = `看護学生の実習です。アセスメント後に看護診断を行い、計画立案する流れで提案してください。入力にない事実・数字は作らないこと。情報が足りない点は「情報不足」と書くこと。
 患者：${age}歳 ${disease} 発達段階：${devStage}
@@ -973,20 +1056,28 @@ S：${sData} O：${oData}
 1. 【看護診断（PES方式）】「E（原因・要因）に関連するP（問題）…S（徴候・症状）」の形で1つ。看護師が独自に予防・緩和・解決できる健康問題に絞ること。医師と共同で解決する問題は【共同問題】として分けて書くこと。
 2. 【優先順位】マズローのニード階層で、なぜこの問題を優先するかを1文で。患者本人の価値観で順序が変わりうる点にも触れること。
 3. 【目標】長期目標（数週間以降）と短期目標（数時間〜数日以内）を各1つ。RUMBAの法則（Real現実的・Understandable理解できる・Measurable測定できる・Behavioral行動できる・Achievable達成できる）に沿い、達成度が測定できる動詞（述べる・実施する・実演する等）を使うこと。「大きい・普通」など人によって理解が異なる表現は避けること。
-4. 【Op（観察計画）】と【Tp（援助計画）】を各3項目、箇条書きで。誰が読んでも同じ行動がとれるよう、5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識して具体的に書くこと。`;
+4. 【OP（観察計画）】と【TP（援助計画）】を各3項目、箇条書きで。誰が読んでも同じ行動がとれるよう、5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識して具体的に書くこと。`;
 
-  const prompt2 = `看護学生の実習です。以下の情報から【Ep（教育計画）】を3項目、箇条書きで提案してください。誰が読んでも同じ行動がとれるよう5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識し、患者のニードや好みを取り入れた個別性のある内容にすること。入力にない事実は作らないこと。最後に、目標達成をどう評価するか（評価基準）を1文で添えてください。
-患者：${age}歳 ${disease} 発達段階：${devStage}
-A：${aData}`;
 
   try {
     const text1 = await callAI(prompt1, 800);
     planEl.innerHTML = '<span class="spinner"></span>プラン生成中（2/2）...';
+    const prompt2 = `看護学生の実習です。以下の【診断・目標・OP/TPの提案】を前提に、【EP（教育計画）】を3項目、箇条書きで提案してください。EPは看護診断と目標に対応させること。誰が読んでも同じ行動がとれるよう5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識し、患者のニードや好みを取り入れた個別性のある内容にすること。入力にない事実は作らないこと。最後に、【目標】の達成をどう評価するか（評価基準）を、目標の測定可能な動詞・水準に対応させて1文で添えてください。目標と無関係な評価基準は書かないこと。
+患者：${age}歳 ${disease} 発達段階：${devStage}
+A：${aData}
+S：${sData} O：${oData}
+
+【診断・優先順位・目標・OP/TPの提案】
+${text1}`;
     const text2 = await callAI(prompt2, 400);
     const combined = text1 + '\n\n' + text2;
+    setAiResultText('plan', combined);
     planEl.innerHTML = `<div style="white-space:pre-wrap;line-height:1.9;font-size:.84rem;">${escHtml(combined)}</div>`;
   } catch(e) {
     planEl.innerHTML = `<span style="color:#c17f5a">${escHtml(e.message||'通信エラーが発生しました。')}</span>`;
+  }
+  } finally {
+    setAiRunning(-1);
   }
 }
 
@@ -1044,6 +1135,7 @@ function resetForm() {
   document.getElementById('devHint').classList.remove('show');
   document.getElementById('aiResult').innerHTML='<span class="ai-placeholder">ここに分析結果が表示されます</span>';
   document.getElementById('aiPlanResult').innerHTML='<span class="ai-placeholder">ここにプラン提案が表示されます</span>';
+  if (typeof setAiResultText === 'function') { setAiResultText('assessment', ''); setAiResultText('plan', ''); }
   ['S','O','A','P'].forEach(k=>{ const el=document.getElementById('cnt'+k); if(el) el.textContent='0文字'; });
   switchSoap('S');
   // 編集モード解除
@@ -1228,6 +1320,10 @@ function startEdit(id) {
   // 発達段階ヒント更新
   updateDevStage();
   switchSoap('S');
+  // 別記録の編集に入るため、前患者のAI結果・コピー保持文を持ち越さない
+  document.getElementById('aiResult').innerHTML = '<span class="ai-placeholder">ここに分析結果が表示されます</span>';
+  document.getElementById('aiPlanResult').innerHTML = '<span class="ai-placeholder">ここにプラン提案が表示されます</span>';
+  if (typeof setAiResultText === 'function') { setAiResultText('assessment', ''); setAiResultText('plan', ''); }
 
   // 編集モードフラグ
   currentEditId = id;
@@ -1390,6 +1486,9 @@ function saveSettings() {
 }
 
 async function testConnection() {
+  if (aiRunningCount > 0) { showToast('AI処理中です。終わるまでお待ちください'); return; }
+  setAiRunning(1);
+  try {
   const card = document.getElementById('testResultCard');
   const content = document.getElementById('testResultContent');
   card.style.display = 'block';
@@ -1405,40 +1504,81 @@ async function testConnection() {
       <strong>接続失敗</strong><br>${escHtml(e.message)}
     </div>`;
   }
+  } finally {
+    setAiRunning(-1);
+  }
 }
 
 // ===== AI呼び出し関数（Gemini専用） =====
+// キーはURLに載せず x-goog-api-key ヘッダで送る（公式の標準方式）。
+// AbortControllerで60秒タイムアウトし、途中切れ・空・非JSONを日本語で知らせる。
 async function callAI(prompt, maxTokens = 3000) {
   const apiKey = aiSettings.apiKey;
   const model = GEMINI_MODELS.some(m => m.value === aiSettings.model) ? aiSettings.model : 'gemini-3.5-flash-lite';
   if (!apiKey) throw new Error('APIキーが設定されていません。「AI設定」タブで設定してください。');
 
-  const timeout = new Promise((_, reject) =>
-    setTimeout(() => reject(new Error('タイムアウト（60秒）しました。回線状況を確認して再度お試しください。')), 60000)
-  );
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
 
-  async function doFetch() {
-    let res, data;
-
-    {
-
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-      res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: { maxOutputTokens: maxTokens }
-        })
-      });
-      data = await res.json();
-      if (data.error) throw new Error(data.error.message);
-      return data.candidates?.[0]?.content?.parts?.[0]?.text || 'レスポンスが空でした';
+  let res;
+  try {
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { maxOutputTokens: maxTokens }
+      }),
+      signal: controller.signal
+    });
+  } catch(e) {
+    if (timedOut || (e && e.name === 'AbortError')) {
+      throw new Error('AIの応答が60秒以内に返らなかったため中止しました。回線状況を確認して、もう一度お試しください。');
     }
-
+    throw new Error('AIへの通信に失敗しました。インターネット接続を確認して、もう一度お試しください。' + (e && e.message ? '（' + e.message + '）' : ''));
+  } finally {
+    clearTimeout(timer);
   }
 
-  return Promise.race([doFetch(), timeout]);
+  let data = null;
+  const rawText = await res.text().catch(() => '');
+  try { data = rawText ? JSON.parse(rawText) : null; } catch(e) { data = null; }
+  if (!data) {
+    throw new Error('AIから読み取れない応答が返りました（HTTP ' + res.status + '）。時間をおいて、もう一度お試しください。');
+  }
+  if (data.error || !res.ok) {
+    const detail = (data.error && data.error.message) ? data.error.message : '';
+    throw new Error('AI呼び出しに失敗しました（HTTP ' + res.status + '）。APIキーとモデル設定を確認してください。' + (detail ? ' 詳細：' + detail : ''));
+  }
+
+  const blockReason = data.promptFeedback && data.promptFeedback.blockReason;
+  const candidate = (Array.isArray(data.candidates) && data.candidates.length) ? data.candidates[0] : null;
+  if (!candidate) {
+    throw new Error(blockReason
+      ? 'AIが回答を返しませんでした（安全上の理由でブロックされた可能性があります：' + blockReason + '）。入力内容を見直して、もう一度お試しください。'
+      : 'AIから回答が返りませんでした。時間をおいて、もう一度お試しください。');
+  }
+
+  const parts = (candidate.content && Array.isArray(candidate.content.parts)) ? candidate.content.parts : [];
+  const text = parts.map(part => (part && typeof part.text === 'string') ? part.text : '').join('').trim();
+  const finishReason = candidate.finishReason || '';
+
+  if (!text) {
+    if (finishReason === 'MAX_TOKENS') throw new Error('AIの回答が出力上限に達して途中で切れ、本文が返りませんでした。もう一度お試しください。');
+    if (finishReason === 'SAFETY' || finishReason === 'RECITATION' || finishReason === 'BLOCKLIST' || finishReason === 'PROHIBITED_CONTENT') {
+      throw new Error('AIが回答を途中で止めました（' + finishReason + '）。入力内容を見直して、もう一度お試しください。');
+    }
+    throw new Error('AIから空の回答が返りました。もう一度お試しください。' + (finishReason ? '（finishReason：' + finishReason + '）' : ''));
+  }
+
+  if (finishReason === 'MAX_TOKENS') {
+    return text + '\n\n⚠️ AIの回答が出力上限に達し、途中で切れている可能性があります。内容を確認し、必要ならもう一度実行してください。';
+  }
+  if (finishReason && finishReason !== 'STOP') {
+    return text + '\n\n⚠️ AIの回答が通常と異なる理由で終了しました（' + finishReason + '）。内容を確認してください。';
+  }
+  return text;
 }
 
 // ===== nav override for settings =====
@@ -1749,7 +1889,7 @@ function importFrom14Koumoku(){
   if (res && Array.isArray(res.items)) {
     const targets = res.items.filter(i=>i.status==='unfulfilled'||i.status==='partial');
     if (targets.length && !document.getElementById('soapA').value) {
-      const label = {unfulfilled:'未充足', partial:'部分充足'};
+      const label = {unfulfilled:'未充足', partial:'部分充足（潜在的未充足）'};
       document.getElementById('soapA').value = '【14項目アセスメントより（観察の視点）】\n' + targets.map(i=>'◆'+i.title+'【'+(label[i.status]||i.status)+'】'+(i.summary||'')+(i.nursing_points ? '／'+i.nursing_points : '')).join('\n');
     }
   }
@@ -1818,24 +1958,26 @@ updateReportCount();
 showToast('テンプレートに戻しました');
 }
 async function aiReport(){
+if (typeof aiRunningCount !== 'undefined' && aiRunningCount > 0) { showToast('AI処理中です。終わるまでお待ちください'); return; }
 const r = records.find(x=>x.id===reportRecordId);
 if(!r) return;
 const btn = document.getElementById('reportAiBtn');
-btn.disabled = true; btn.textContent = '文章化中…';
+if (typeof setAiRunning === 'function') setAiRunning(1); else btn.disabled = true;
+btn.textContent = '文章化中…';
 const prompt = `看護学生の実習記録のアセスメントを、A4用紙一枚程度（800〜1,100文字）のレポート文章にまとめてください。看護計画は含めないでください。
 
 厳守事項：
 - 下の入力内容にある事実だけを使うこと。入力にない情報・数値・出来事を創作しないこと。
-- アセスメントは、学生が書いた内容の意味を変えずに、文章としてつなげること。新しい判断を追加しないこと。
+- アセスメントは、学生が書いた内容の意味を変えずに、文章としてつなげること。新しい判断・要因・予測・結論を追加しないこと。学生が書いていないことは、S・Oから推測して補わないこと（コーチング原則を優先する）。
 - 患者が特定できる情報は入れないこと。
 - 構成は次の見出しの順にすること：アセスメントレポート（実習日・実習科・テーマ）／\u3010患者概要\u3011／\u3010情報\u3011／\u3010アセスメント\u3011／\u3010学びと今後の課題\u3011（学び・課題が空なら省略）。看護計画の節は作らないこと。アセスメントだけで文章化すること。
 - 文体は「である」調。見出し以外の前置きや説明は書かないこと。
-- アセスメントの節は、次の基準（思考ステップ）で書くこと：
-  ①現在の状態（S・Oデータの統合と要約。数字や発言など根拠を含める。根拠が入力に存在しない内容は書かない）
-  ②なぜその状態になっているか（要因を【体力・身体機能面】【意志力・意欲・認識面】【知識・技術・理解面】【環境・サポート面】の4視点で分け、どれが一番大きな阻害要因かを示す）
-  ③今後の予測（【強み】と【リスク】の両方）
-  ④結論（状態の判断：未充足／潜在的未充足を示し、「対象者は現在＜①の状態＞であり、＜②の要因＞によって＜③のリスク＞が生じるおそれがある。そのため、＜④看護の方向性・必要な援助＞が必要である。」の文章形式で締める）
-  学生が書いたアセスメントの意味は変えず、不足する視点は入力情報から補える範囲で整理し、補えない視点は「情報不足」と書くこと。
+- アセスメントの節は、次の基準（思考ステップ）を「学生が書いた内容を整理する枠組み」としてのみ使うこと。枠組みに当てはめるために新しい判断を作らないこと：
+  ①現在の状態（入力されたS・Oデータの事実の要約にとどめる。数字や発言など根拠を含める。根拠が入力に存在しない内容は書かない。ここから新しい判断を導かない）
+  ②なぜその状態になっているか（学生のアセスメントに書かれている要因だけを、【体力・身体機能面】【意志力・意欲・認識面】【知識・技術・理解面】【環境・サポート面】の4視点に分けて整理する。書かれていない視点は推測で補わず「情報不足」と書く。どれが一番大きな阻害要因かも、学生が書いている場合にのみ示す）
+  ③今後の予測（学生が書いている【強み】と【リスク】だけを整理する。書かれていない側は補わず「情報不足」と書く）
+  ④結論（学生のアセスメントに結論に相当する記載がある場合にのみ、その意味の範囲で「対象者は現在＜①の状態＞であり、＜②の要因＞によって＜③のリスク＞が生じるおそれがある。この項目は＜未充足／潜在的未充足＞と判断し、＜④看護の方向性・必要な援助＞が必要である。」の形式に整える。判断語は学生が書いている場合にのみ文中に含め、書いていない場合は判断を補わず「情報不足（判断の記載なし）」と書く。結論の記載がなければ、結論を作らず「情報不足（結論の記載なし）」と書く）
+  アセスメントが薄い・短い場合は、②〜④を補って締めようとせず、不足している視点を「情報不足」と明記すること。その場合、800文字に満たなくてもよいので、無理に文章を膨らませないこと。
 
 入力内容：
 実習日：${fmtDate(r.date).full}
@@ -1860,7 +2002,8 @@ showToast('AIで文章化しました。内容を確認してください');
 }catch(e){
 showToast(e.message || 'AI文章化に失敗しました');
 }finally{
-btn.disabled = false; btn.textContent = '✨ AIで文章化';
+if (typeof setAiRunning === 'function') setAiRunning(-1); else btn.disabled = false;
+btn.textContent = '✨ AIで文章化';
 }
 }
 async function copyReport(){
