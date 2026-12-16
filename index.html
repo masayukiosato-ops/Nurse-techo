@@ -752,13 +752,14 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
               </div>
               <div class="ai-box-actions">
                 <button class="btn btn-outline btn-sm" id="copyPlanBtn" onclick="copyAiResult('plan')" disabled>結果をコピー</button>
+                <button class="btn btn-outline btn-sm" id="importPlanBtn" onclick="importPlanToFields()" disabled>計画欄へ取り込む</button>
                 <button class="btn btn-ai btn-sm" id="planBtn" onclick="runPlan()">
                   <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
                   プランを提案
                 </button>
               </div>
             </div>
-            <div style="font-size:.74rem;color:var(--mid-gray);margin-bottom:.8rem;">アセスメントをもとに、看護診断（PES方式）→優先順位→目標（RUMBA）→OP・TP・EPの計画案を提案します。</div>
+            <div style="font-size:.74rem;color:var(--mid-gray);margin-bottom:.8rem;">アセスメントをもとに、看護診断候補（PES方式、2〜3個）→優先順位と理由→長期・短期目標（RUMBA）→OP・TP・EP・評価基準の計画案を提案します。結果は「計画欄へ取り込む」で下の計画・実施・評価欄へ移せます（確認のうえ、既存入力には追記します）。</div>
             <div class="ai-result" id="aiPlanResult"><span class="ai-placeholder">ここにプラン提案が表示されます</span></div>
             <div style="font-size:.74rem;color:var(--mid-gray);margin-top:.6rem;">AIの出力は、考える順番を示す参考例です。丸写しせず、自分の言葉で書き直してください。根拠が自分の観察と合っているか、必ず確かめてください。</div>
           </div>
@@ -767,6 +768,40 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
             <textarea id="soapP" rows="6" placeholder="OP（観察計画）：&#10;&#10;TP（援助計画）：&#10;&#10;EP（教育計画）："></textarea>
             <div class="char-count" id="cntP">0文字</div>
           </div>
+        </div>
+      </div>
+
+      <!-- 計画・実施・評価 -->
+      <div class="card">
+        <div class="card-title"><div class="card-title-dot"></div>計画・実施・評価（任意入力）</div>
+        <div style="font-size:.78rem;color:var(--mid-gray);line-height:1.8;margin-bottom:.8rem;">
+          <strong>目標の型：</strong>長期目標は数週間以降、短期目標は数時間〜数日以内。患者さんの行動で「○日までに、○○できる」と書きます。RUMBA（現実的・理解できる・測定できる・行動できる・達成できる）に沿い、「述べる」「実施する」「実演する」など測定可能な動詞を使い、「大きい」「普通」など人によって理解が異なる表現は避けましょう。
+        </div>
+        <div class="form-group"><label>看護診断（PES：「Eに関連するP…S」）</label><textarea id="peDiagnosis" rows="3" placeholder="例：体重増加時の対応についての知識不足に関連する体液量過剰…夜間の呼吸困難、3日で2kgの体重増加、下腿浮腫"></textarea></div>
+        <div class="form-row cols-2">
+          <div class="form-group"><label>共同問題（医師と共同で解決する問題）</label><textarea id="peCommon" rows="2"></textarea></div>
+          <div class="form-group"><label>優先順位の理由（マズロー＋患者さんの価値観）</label><textarea id="pePriority" rows="2"></textarea></div>
+        </div>
+        <div class="form-row cols-2">
+          <div class="form-group"><label>長期目標（数週間以降）</label><textarea id="peLongGoal" rows="2" placeholder="例：○週間後までに、体重増加時の対応を自分の言葉で述べることができる"></textarea></div>
+          <div class="form-group"><label>短期目標（数時間〜数日以内）</label><textarea id="peShortGoal" rows="2" placeholder="例：明日までに、毎朝同じ条件で体重を測定し記録できる"></textarea></div>
+        </div>
+        <div class="form-group"><label>OP（観察計画）</label><textarea id="peOP" rows="3" placeholder="5W1H（誰が・何を・なぜ・いつ・どこで・どのように）で具体的に"></textarea></div>
+        <div class="form-group"><label>TP（援助計画）</label><textarea id="peTP" rows="3" placeholder="5W1Hで具体的に"></textarea></div>
+        <div class="form-group"><label>EP（教育計画）</label><textarea id="peEP" rows="3" placeholder="5W1Hで具体的に。患者さんのニードや好みを取り入れて"></textarea></div>
+        <div class="form-group"><label>評価基準（目標の到達をどう判定するか）</label><textarea id="peEvalCriteria" rows="2"></textarea></div>
+        <div style="font-size:.78rem;color:var(--mid-gray);line-height:1.8;margin:.8rem 0;">
+          <strong>実施の5ステップ：</strong>①経時的アセスメントで変化を確かめる ②変化がなければ計画どおり実施 ③変化があれば再アセスメントして計画を修正して実施 ④実施したケアを記録 ⑤報告（申し送り）。<br>
+          <strong>評価の6ステップ：</strong>①目標の到達レベルを判断 ②達成／③一部達成／④未到達の要因を明らかにする ⑤目標の妥当性を判断し計画を修正 ⑥新たな問題を含め、継続・終結・修正を判断する。
+        </div>
+        <div class="form-group"><label>実施結果（患者さんの変化・経時的アセスメント）</label><textarea id="peImplementation" rows="3" placeholder="実施直前の状態の変化、実施したケア、患者さんの反応を記録します"></textarea></div>
+        <div class="form-row cols-2">
+          <div class="form-group"><label>評価結論</label><select id="peEvalConclusion"><option value="">選択してください</option><option>解決</option><option>一部解決</option><option>未解決</option><option>新たな問題</option></select></div>
+          <div class="form-group"><label>次の判断</label><select id="peNextDecision"><option value="">選択してください</option><option>継続</option><option>終結</option><option>修正</option></select></div>
+        </div>
+        <div class="form-row cols-2">
+          <div class="form-group"><label>評価結論の根拠（到達レベルと要因）</label><textarea id="peEvalBasis" rows="2"></textarea></div>
+          <div class="form-group"><label>次の判断の理由</label><textarea id="peNextReason" rows="2"></textarea></div>
         </div>
       </div>
 
@@ -957,6 +992,7 @@ function setAiResultText(kind, text) {
   else lastPlanText = text || '';
   const b = document.getElementById(kind === 'assessment' ? 'copyAssessmentBtn' : 'copyPlanBtn');
   if (b) b.disabled = !text;
+  if (kind === 'plan') { const ib = document.getElementById('importPlanBtn'); if (ib) ib.disabled = !text; }
 }
 async function copyAiResult(kind) {
   const text = kind === 'assessment' ? lastAssessmentText : lastPlanText;
@@ -1052,17 +1088,35 @@ async function runPlan() {
 A：${aData}
 S：${sData} O：${oData}
 
-次の順で出力してください。
-1. 【看護診断（PES方式）】「E（原因・要因）に関連するP（問題）…S（徴候・症状）」の形で1つ。看護師が独自に予防・緩和・解決できる健康問題に絞ること。医師と共同で解決する問題は【共同問題】として分けて書くこと。
-2. 【優先順位】マズローのニード階層で、なぜこの問題を優先するかを1文で。患者本人の価値観で順序が変わりうる点にも触れること。
-3. 【目標】長期目標（数週間以降）と短期目標（数時間〜数日以内）を各1つ。RUMBAの法則（Real現実的・Understandable理解できる・Measurable測定できる・Behavioral行動できる・Achievable達成できる）に沿い、達成度が測定できる動詞（述べる・実施する・実演する等）を使うこと。「大きい・普通」など人によって理解が異なる表現は避けること。
-4. 【OP（観察計画）】と【TP（援助計画）】を各3項目、箇条書きで。誰が読んでも同じ行動がとれるよう、5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識して具体的に書くこと。`;
+次の見出しをこの表記・順序で必ず使い、各見出しの直後から本文を書いてください（見出し以外の前置きは書かない）。
+【診断候補1】
+【診断候補2】
+【診断候補3】
+各候補は「E（原因・要因）に関連するP（問題）…S（徴候・症状）」のPES方式で1文。看護師が独自に予防・緩和・解決できる健康問題に絞ること。候補は根拠のある範囲で2〜3個とし、根拠が足りなければ2個でよい（無理に3個目を作らない。候補3を出さない場合は【診断候補3】の見出しごと省略する）。
+【共同問題】
+医師と共同で解決する問題を分けて書くこと。なければ「なし」。
+【優先順位】
+診断候補をマズローのニード階層で順位づけし、なぜその順序かを理由とともに書くこと。患者本人の価値観で順序が変わりうる点にも触れること。
+【長期目標】
+数週間以降の目標を1つ。患者さんの行動で「○日（○週間）までに、○○できる」の形で書くこと。
+【短期目標】
+数時間〜数日以内の目標を1つ。同じく患者さんの行動で「○日までに、○○できる」の形で書くこと。
+長期・短期ともRUMBAの法則（Real現実的・Understandable理解できる・Measurable測定できる・Behavioral行動できる・Achievable達成できる）に沿い、達成度が測定できる動詞（述べる・見分ける・表現する・参加する・実施する・実演する等）を使うこと。「大きい・小さい・普通」など人によって理解が異なる表現は避けること。
+【OP（観察計画）】
+3項目、箇条書き。5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識して具体的に。
+【TP（援助計画）】
+3項目、箇条書き。5W1Hを意識して具体的に。`;
 
 
   try {
     const text1 = await callAI(prompt1, 800);
     planEl.innerHTML = '<span class="spinner"></span>プラン生成中（2/2）...';
-    const prompt2 = `看護学生の実習です。以下の【診断・目標・OP/TPの提案】を前提に、【EP（教育計画）】を3項目、箇条書きで提案してください。EPは看護診断と目標に対応させること。誰が読んでも同じ行動がとれるよう5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識し、患者のニードや好みを取り入れた個別性のある内容にすること。入力にない事実は作らないこと。最後に、【目標】の達成をどう評価するか（評価基準）を、目標の測定可能な動詞・水準に対応させて1文で添えてください。目標と無関係な評価基準は書かないこと。
+    const prompt2 = `看護学生の実習です。以下の【診断・目標・OP/TPの提案】を前提に、次の見出しをこの表記・順序で必ず使い、各見出しの直後から本文を書いてください（見出し以外の前置きは書かない）。
+【EP（教育計画）】
+3項目、箇条書き。EPは看護診断と長期・短期目標に対応させること。5W1H（誰が・何を・なぜ・いつ・どこで・どのように）を意識し、患者のニードや好みを取り入れた個別性のある内容にすること。
+【評価基準】
+長期・短期目標の達成をどう評価するか、目標の測定可能な動詞・水準・期限に対応させて書くこと。目標と無関係な評価基準は書かないこと。
+入力にない事実は作らないこと。
 患者：${age}歳 ${disease} 発達段階：${devStage}
 A：${aData}
 S：${sData} O：${oData}
@@ -1080,6 +1134,38 @@ ${text1}`;
     setAiRunning(-1);
   }
 }
+
+function importPlanToFields(){
+  const text = lastPlanText;
+  if(!text){ showToast('取り込めるAI結果がまだありません'); return; }
+  const heads = ['診断候補1','診断候補2','診断候補3','共同問題','優先順位','長期目標','短期目標','OP（観察計画）','TP（援助計画）','EP（教育計画）','評価基準'];
+  const sec = {};
+  heads.forEach((h,i)=>{
+    const start = text.indexOf('【'+h+'】');
+    if(start<0) return;
+    let end = text.length;
+    heads.forEach(h2=>{ const j=text.indexOf('【'+h2+'】', start+1); if(j>start && j<end) end=j; });
+    sec[h]=text.slice(start+h.length+2,end).trim();
+  });
+  const diag=[sec['診断候補1'],sec['診断候補2'],sec['診断候補3']].filter(Boolean)
+    .map((v,i)=>'候補'+(i+1)+'：'+v).join('\n');
+  const map={peDiagnosis:diag, peCommon:sec['共同問題']||'', pePriority:sec['優先順位']||'',
+    peLongGoal:sec['長期目標']||'', peShortGoal:sec['短期目標']||'', peOP:sec['OP（観察計画）']||'',
+    peTP:sec['TP（援助計画）']||'', peEP:sec['EP（教育計画）']||'', peEvalCriteria:sec['評価基準']||''};
+  const entries=Object.entries(map).filter(([,v])=>v);
+  if(!entries.length){ showToast('AI結果から欄を読み取れませんでした。結果をコピーして手動で貼り付けてください'); return; }
+  const filled=entries.filter(([id])=>document.getElementById(id).value.trim());
+  const msg = filled.length
+    ? 'AI提案を計画・実施・評価欄へ取り込みます。\n既に入力のある欄（'+filled.length+'欄）には上書きせず、末尾に追記します。\nAI出力は参考例です。自分の言葉で書き直してください。\n\nよろしいですか？'
+    : 'AI提案を計画・実施・評価欄へ取り込みます。\nAI出力は参考例です。自分の言葉で書き直してください。\n\nよろしいですか？';
+  if(!confirm(msg)) return;
+  entries.forEach(([id,v])=>{ const el=document.getElementById(id);
+    el.value = el.value.trim() ? el.value.trim()+'\n'+v : v;
+    el.dispatchEvent(new Event('input',{bubbles:true})); });
+  showToast('計画欄へ取り込みました ✓ 内容を確認し、自分の言葉で書き直してください');
+  document.getElementById('peDiagnosis').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
 
 function escHtml(str) {
   return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -1109,6 +1195,20 @@ function saveRecord() {
     soapO:document.getElementById('soapO').value,
     soapA:document.getElementById('soapA').value,
     soapP:document.getElementById('soapP').value,
+    peDiagnosis:document.getElementById('peDiagnosis').value,
+    peCommon:document.getElementById('peCommon').value,
+    pePriority:document.getElementById('pePriority').value,
+    peLongGoal:document.getElementById('peLongGoal').value,
+    peShortGoal:document.getElementById('peShortGoal').value,
+    peOP:document.getElementById('peOP').value,
+    peTP:document.getElementById('peTP').value,
+    peEP:document.getElementById('peEP').value,
+    peEvalCriteria:document.getElementById('peEvalCriteria').value,
+    peImplementation:document.getElementById('peImplementation').value,
+    peEvalConclusion:document.getElementById('peEvalConclusion').value,
+    peEvalBasis:document.getElementById('peEvalBasis').value,
+    peNextDecision:document.getElementById('peNextDecision').value,
+    peNextReason:document.getElementById('peNextReason').value,
     learning,
     issue:document.getElementById('inputIssue').value,
   };
@@ -1125,7 +1225,7 @@ function resetForm() {
   try { localStorage.removeItem('nurse_techo_autosave'); } catch(e) {}
   draftRestoredPending = false;
   ['inputTitle','inputAge','inputHistory','inputDisease','inputAdmission',
-   'soapS','soapVital','soapPhysical','soapO','soapA','soapP','inputLearning','inputIssue']
+   'soapS','soapVital','soapPhysical','soapO','soapA','soapP','peDiagnosis','peCommon','pePriority','peLongGoal','peShortGoal','peOP','peTP','peEP','peEvalCriteria','peImplementation','peEvalConclusion','peEvalBasis','peNextDecision','peNextReason','inputLearning','inputIssue']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
   document.getElementById('inputDate').value = today.toISOString().split('T')[0];
   document.getElementById('inputDept').value = '';
@@ -1191,6 +1291,7 @@ function renderList() {
           ${r.soapO?'<span class="mini-tag">O✓</span>':''}
           ${r.soapA?'<span class="mini-tag">A✓</span>':''}
           ${r.soapP?'<span class="mini-tag">P✓</span>':''}
+          ${(r.peDiagnosis||r.peLongGoal||r.peImplementation)?'<span class="mini-tag">計画・評価✓</span>':''}
         </div>
       </div>
     </div>`;
@@ -1250,6 +1351,13 @@ function showDetail(id) {
         <div class="soap-box p"><div class="soap-box-label">P — 看護計画</div><div class="detail-value">${escHtml(r.soapP||'（未記入）')}</div></div>
       </div>
     </div>
+    ${(r.peDiagnosis||r.peCommon||r.pePriority||r.peLongGoal||r.peShortGoal||r.peOP||r.peTP||r.peEP||r.peEvalCriteria||r.peImplementation||r.peEvalConclusion||r.peEvalBasis||r.peNextDecision||r.peNextReason)?`
+    <div class="card">
+      <div class="card-title"><div class="card-title-dot"></div>計画・実施・評価</div>
+      <div class="detail-grid">
+        ${[['看護診断（PES）',r.peDiagnosis],['共同問題',r.peCommon],['優先順位の理由',r.pePriority],['長期目標',r.peLongGoal],['短期目標',r.peShortGoal],['OP（観察計画）',r.peOP],['TP（援助計画）',r.peTP],['EP（教育計画）',r.peEP],['評価基準',r.peEvalCriteria],['実施結果',r.peImplementation],['評価結論',r.peEvalConclusion],['評価結論の根拠',r.peEvalBasis],['次の判断',r.peNextDecision],['次の判断の理由',r.peNextReason]].filter(x=>x[1]).map(x=>`<div class="detail-box"><div class="detail-label">${x[0]}</div><div class="detail-value">${escHtml(x[1])}</div></div>`).join('')}
+      </div>
+    </div>`:''}
     <div class="card">
       <div class="card-title"><div class="card-title-dot"></div>振り返り</div>
       <div class="detail-grid">
@@ -1302,6 +1410,20 @@ function startEdit(id) {
   document.getElementById('soapO').value = r.soapO || '';
   document.getElementById('soapA').value = r.soapA || '';
   document.getElementById('soapP').value = r.soapP || '';
+  document.getElementById('peDiagnosis').value = r.peDiagnosis || '';
+  document.getElementById('peCommon').value = r.peCommon || '';
+  document.getElementById('pePriority').value = r.pePriority || '';
+  document.getElementById('peLongGoal').value = r.peLongGoal || '';
+  document.getElementById('peShortGoal').value = r.peShortGoal || '';
+  document.getElementById('peOP').value = r.peOP || '';
+  document.getElementById('peTP').value = r.peTP || '';
+  document.getElementById('peEP').value = r.peEP || '';
+  document.getElementById('peEvalCriteria').value = r.peEvalCriteria || '';
+  document.getElementById('peImplementation').value = r.peImplementation || '';
+  document.getElementById('peEvalConclusion').value = r.peEvalConclusion || '';
+  document.getElementById('peEvalBasis').value = r.peEvalBasis || '';
+  document.getElementById('peNextDecision').value = r.peNextDecision || '';
+  document.getElementById('peNextReason').value = r.peNextReason || '';
   document.getElementById('inputLearning').value = r.learning || '';
   document.getElementById('inputIssue').value = r.issue || '';
 
@@ -1368,6 +1490,20 @@ function updateRecord() {
     soapO: document.getElementById('soapO').value,
     soapA: document.getElementById('soapA').value,
     soapP: document.getElementById('soapP').value,
+    peDiagnosis: document.getElementById('peDiagnosis').value,
+    peCommon: document.getElementById('peCommon').value,
+    pePriority: document.getElementById('pePriority').value,
+    peLongGoal: document.getElementById('peLongGoal').value,
+    peShortGoal: document.getElementById('peShortGoal').value,
+    peOP: document.getElementById('peOP').value,
+    peTP: document.getElementById('peTP').value,
+    peEP: document.getElementById('peEP').value,
+    peEvalCriteria: document.getElementById('peEvalCriteria').value,
+    peImplementation: document.getElementById('peImplementation').value,
+    peEvalConclusion: document.getElementById('peEvalConclusion').value,
+    peEvalBasis: document.getElementById('peEvalBasis').value,
+    peNextDecision: document.getElementById('peNextDecision').value,
+    peNextReason: document.getElementById('peNextReason').value,
     learning,
     issue: document.getElementById('inputIssue').value,
   };
@@ -1678,6 +1814,8 @@ function recordToText(r) {
     '【P：看護計画】',
     r.soapP || '（未記入）',
     '',
+    ...(function(){ const pe=[['看護診断（PES）',r.peDiagnosis],['共同問題',r.peCommon],['優先順位の理由',r.pePriority],['長期目標',r.peLongGoal],['短期目標',r.peShortGoal],['OP（観察計画）',r.peOP],['TP（援助計画）',r.peTP],['EP（教育計画）',r.peEP],['評価基準',r.peEvalCriteria],['実施結果',r.peImplementation],['評価結論',r.peEvalConclusion],['評価結論の根拠',r.peEvalBasis],['次の判断',r.peNextDecision],['次の判断の理由',r.peNextReason]].filter(x=>x[1]);
+      return pe.length ? ['', sep, '■ 計画・実施・評価', sep, '', ...pe.flatMap(x=>['【'+x[0]+'】', x[1], ''])] : []; })(),
     sep,
     '■ 振り返り',
     sep,
@@ -2034,7 +2172,7 @@ setTimeout(cleanup, 1000);
 <script>
 // ── 入力途中データの自動保存（APIキーは含めない）──
 (function(){
-  var IDS=['inputDate','inputDept','inputTitle','inputAge','inputHistory','inputDisease','inputAdmission','soapS','soapVital','soapPhysical','soapO','soapA','soapP','inputLearning','inputIssue'];
+  var IDS=['inputDate','inputDept','inputTitle','inputAge','inputHistory','inputDisease','inputAdmission','soapS','soapVital','soapPhysical','soapO','soapA','soapP','peDiagnosis','peCommon','pePriority','peLongGoal','peShortGoal','peOP','peTP','peEP','peEvalCriteria','peImplementation','peEvalConclusion','peEvalBasis','peNextDecision','peNextReason','inputLearning','inputIssue'];
   var timer=null;
   function collect(){
     var values={}; var has=false;
