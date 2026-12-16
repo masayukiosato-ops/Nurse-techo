@@ -469,6 +469,13 @@ h1, h2, h3 { color: var(--series-primary-dark); }
 
 /* ===== レポート（A4一枚） ===== */
 
+#deleteModal{display:none;position:fixed;inset:0;background:rgba(20,30,25,.55);z-index:2000;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
+#deleteModal.show{display:flex;}
+#deleteModal .modal{background:#fff;border-radius:14px;padding:1.4rem;box-shadow:0 12px 40px rgba(0,0,0,.25);max-width:420px;width:94vw;text-align:center;}
+#deleteModal .modal-icon{display:flex;justify-content:center;margin-bottom:.6rem;}
+#deleteModal .modal-title{font-weight:700;font-size:1.05rem;margin-bottom:.5rem;}
+#deleteModal .modal-body{font-size:.88rem;line-height:1.7;margin-bottom:1rem;}
+#deleteModal .modal-actions{display:flex;gap:.6rem;justify-content:center;}
 #reportModal{display:none;position:fixed;inset:0;background:rgba(20,30,25,.55);z-index:2000;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;}
 #reportModal.show{display:flex;}
 #reportModal .modal{background:#fff;border-radius:14px;padding:1.2rem;box-shadow:0 12px 40px rgba(0,0,0,.25);}
@@ -594,6 +601,7 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
         </div>
       </div>
 
+      <div role="alert" style="margin:0 0 12px;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報（氏名・ID等）は入力しないでください。入力内容はAI分析のためGoogle（Gemini）へ送信されます。</div>
       <!-- 基本情報 -->
       <div class="card">
         <div class="card-title"><div class="card-title-dot"></div>基本情報</div>
@@ -754,7 +762,7 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
       </div>
 
       <div class="form-actions">
-        <button class="btn btn-outline" onclick="nav('list')">キャンセル</button>
+        <button class="btn btn-outline" onclick="cancelForm()">キャンセル</button>
         <button class="btn btn-primary" onclick="saveRecord()">記録を保存</button>
       </div>
     </div>
@@ -814,7 +822,7 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
         </div>
 
         <div class="info-box" id="aiInfo">
-          Google AI Studio（<a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>）で無料のAPIキーを取得できます。APIキーはこのデバイスのみに保存され、外部に送信されません。
+          Google AI Studio（<a href="https://aistudio.google.com/app/apikey" target="_blank">aistudio.google.com</a>）で無料のAPIキーを取得できます。APIキーはこのブラウザにのみ保存されます。AI分析の際、APIキーと入力内容はGoogle（Gemini）へ送信されます。患者さんを特定できる情報（氏名・ID等）は入力しないでください。
         </div>
       </div>
 
@@ -829,7 +837,9 @@ body.report-printing #reportPrintArea{display:block!important;font-family:"Hirag
 <div class="toast" id="toast"><span id="toastMsg"></span></div>
 
 <script>
-let records = JSON.parse(localStorage.getItem('nurseRecords3') || '[]');
+let records = [];
+try { const _r = JSON.parse(localStorage.getItem('nurseRecords3') || '[]'); records = Array.isArray(_r) ? _r : []; }
+catch(e) { records = []; setTimeout(function(){ try{showToast('保存データが破損していたため、記録を読み込めませんでした');}catch(_){} }, 500); }
 let currentDetailId = null;
 let pendingDeleteId = null;
 let selectedGender = '';
@@ -839,6 +849,8 @@ document.getElementById('headerDate').textContent =
   today.toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
 document.getElementById('inputDate').value = today.toISOString().split('T')[0];
 
+let draftRestoredPending = false;
+function cancelForm(){ resetForm(); nav('list'); }
 function nav(page) {
   document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
@@ -849,7 +861,10 @@ function nav(page) {
   const bnavEl = document.getElementById('bnav-' + (page === 'detail' ? 'list' : page));
   if(bnavEl) bnavEl.classList.add('active');
   if(page==='list') renderList();
-  if(page==='new' && !currentEditId) resetForm();
+  if(page==='new' && !currentEditId) {
+    if (draftRestoredPending) { draftRestoredPending = false; }
+    else resetForm();
+  }
   if(page==='settings') loadSettingsUI();
   window.scrollTo(0,0);
 }
@@ -1008,12 +1023,16 @@ function saveRecord() {
   };
 
   records.unshift(r);
-  localStorage.setItem('nurseRecords3', JSON.stringify(records));
+  try { localStorage.setItem('nurseRecords3', JSON.stringify(records)); }
+  catch(e) { records.shift(); showToast('記録の保存に失敗しました: ' + (e && e.message ? e.message : e)); return; }
+  try { localStorage.removeItem('nurse_techo_autosave'); } catch(e) {}
   showToast('記録を保存しました ✓');
   nav('list');
 }
 
 function resetForm() {
+  try { localStorage.removeItem('nurse_techo_autosave'); } catch(e) {}
+  draftRestoredPending = false;
   ['inputTitle','inputAge','inputHistory','inputDisease','inputAdmission',
    'soapS','soapVital','soapPhysical','soapO','soapA','soapP','inputLearning','inputIssue']
     .forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
@@ -1048,8 +1067,8 @@ function renderList() {
 
   document.getElementById('sidebarRecent').innerHTML = records.slice(0,5).map(r=>`
     <div class="recent-item" onclick="showDetail(${r.id})">
-      <div class="recent-date">${fmtDate(r.date).short} ${r.dept||''}</div>
-      <div class="recent-title">${r.title||'（無題）'}</div>
+      <div class="recent-date">${fmtDate(r.date).short} ${escHtml(r.dept||'')}</div>
+      <div class="recent-title">${escHtml(r.title||'（無題）')}</div>
     </div>`).join('');
 
   if(!records.length) {
@@ -1071,11 +1090,11 @@ function renderList() {
       <div class="rec-date"><div class="rec-day">${d.day}</div><div class="rec-month">${d.month}</div></div>
       <div class="rec-divider"></div>
       <div class="rec-body">
-        <div class="rec-dept">${r.dept||''}</div>
-        <div class="rec-title">${r.title||'（無題）'}</div>
-        <div class="rec-preview">${r.learning||''}</div>
+        <div class="rec-dept">${escHtml(r.dept||'')}</div>
+        <div class="rec-title">${escHtml(r.title||'（無題）')}</div>
+        <div class="rec-preview">${escHtml(r.learning||'')}</div>
         <div class="rec-meta">
-          ${r.disease?`<span class="patient-badge">${r.gender||''} ${r.age?r.age+'歳':''} ${r.disease}</span>`:''}
+          ${r.disease?`<span class="patient-badge">${escHtml(r.gender||'')} ${r.age?escHtml(r.age)+'歳':''} ${escHtml(r.disease)}</span>`:''}
           ${r.soapS?'<span class="mini-tag">S✓</span>':''}
           ${r.soapO?'<span class="mini-tag">O✓</span>':''}
           ${r.soapA?'<span class="mini-tag">A✓</span>':''}
@@ -1095,8 +1114,8 @@ function showDetail(id) {
   currentDetailId = id;
   document.getElementById('detailContent').innerHTML = `
     <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1.5rem;gap:1rem;">
-      <div><div class="page-title">${r.title||'（無題）'}</div>
-      <div class="page-sub">${d.full}　${r.dept||''}</div></div>
+      <div><div class="page-title">${escHtml(r.title||'（無題）')}</div>
+      <div class="page-sub">${d.full}　${escHtml(r.dept||'')}</div></div>
       <div class="detail-actions">
         <button class="btn btn-edit btn-sm" onclick="startEdit(${id})">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
@@ -1119,30 +1138,31 @@ function showDetail(id) {
     <div class="card">
       <div class="card-title"><div class="card-title-dot"></div>患者情報</div>
       <div class="detail-grid">
-        <div class="detail-box"><div class="detail-label">年齢・性別</div><div class="detail-value">${r.age?r.age+'歳':'—'} ${r.gender||''}</div></div>
-        <div class="detail-box"><div class="detail-label">主疾患</div><div class="detail-value">${r.disease||'—'}</div></div>
-        <div class="detail-box"><div class="detail-label">既往歴・合併症</div><div class="detail-value">${r.history||'—'}</div></div>
-        <div class="detail-box"><div class="detail-label">入院目的・経過</div><div class="detail-value">${r.admission||'—'}</div></div>
+        <div class="detail-box"><div class="detail-label">年齢・性別</div><div class="detail-value">${r.age?escHtml(r.age)+'歳':'—'} ${escHtml(r.gender||'')}</div></div>
+        <div class="detail-box"><div class="detail-label">主疾患</div><div class="detail-value">${escHtml(r.disease||'—')}</div></div>
+        <div class="detail-box"><div class="detail-label">既往歴・合併症</div><div class="detail-value">${escHtml(r.history||'—')}</div></div>
+        <div class="detail-box"><div class="detail-label">入院目的・経過</div><div class="detail-value">${escHtml(r.admission||'—')}</div></div>
       </div>
       ${dev?`<div class="dev-hint show" style="margin-top:.8rem;"><strong>発達段階：${dev.stage}</strong>（${dev.erikson}）<br><strong>発達課題：</strong>${dev.task}</div>`:''}
     </div>
     <div class="card">
       <div class="card-title"><div class="card-title-dot"></div>SOAP記録</div>
       <div class="soap-display">
-        <div class="soap-box s"><div class="soap-box-label">S — 主観的データ</div><div class="detail-value">${r.soapS||'（未記入）'}</div></div>
+        <div class="soap-box s"><div class="soap-box-label">S — 主観的データ</div><div class="detail-value">${escHtml(r.soapS||'（未記入）')}</div></div>
         <div class="soap-box o"><div class="soap-box-label">O — 客観的データ</div>
-          ${r.soapVital?`<div style="font-size:.7rem;color:#3d7a52;font-weight:600;margin-bottom:.3rem;">バイタル</div><div class="detail-value" style="font-size:.8rem;margin-bottom:.5rem;">${r.soapVital}</div>`:''}
-          <div class="detail-value">${r.soapO||'（未記入）'}</div>
+          ${r.soapVital?`<div style="font-size:.7rem;color:#3d7a52;font-weight:600;margin-bottom:.3rem;">バイタル</div><div class="detail-value" style="font-size:.8rem;margin-bottom:.5rem;">${escHtml(r.soapVital)}</div>`:''}
+          ${r.soapPhysical?`<div style="font-size:.7rem;color:#3d7a52;font-weight:600;margin-bottom:.3rem;">フィジカルアセスメント</div><div class="detail-value" style="font-size:.8rem;margin-bottom:.5rem;">${escHtml(r.soapPhysical)}</div>`:''}
+          <div class="detail-value">${escHtml(r.soapO||'（未記入）')}</div>
         </div>
-        <div class="soap-box a"><div class="soap-box-label">A — アセスメント</div><div class="detail-value">${r.soapA||'（未記入）'}</div></div>
-        <div class="soap-box p"><div class="soap-box-label">P — 看護計画</div><div class="detail-value">${r.soapP||'（未記入）'}</div></div>
+        <div class="soap-box a"><div class="soap-box-label">A — アセスメント</div><div class="detail-value">${escHtml(r.soapA||'（未記入）')}</div></div>
+        <div class="soap-box p"><div class="soap-box-label">P — 看護計画</div><div class="detail-value">${escHtml(r.soapP||'（未記入）')}</div></div>
       </div>
     </div>
     <div class="card">
       <div class="card-title"><div class="card-title-dot"></div>振り返り</div>
       <div class="detail-grid">
-        <div class="detail-box"><div class="detail-label">学んだこと・気づき</div><div class="detail-value">${r.learning||'—'}</div></div>
-        <div class="detail-box"><div class="detail-label">次回への課題</div><div class="detail-value">${r.issue||'—'}</div></div>
+        <div class="detail-box"><div class="detail-label">学んだこと・気づき</div><div class="detail-value">${escHtml(r.learning||'—')}</div></div>
+        <div class="detail-box"><div class="detail-label">次回への課題</div><div class="detail-value">${escHtml(r.issue||'—')}</div></div>
       </div>
     </div>`;
 
@@ -1256,7 +1276,9 @@ function updateRecord() {
     issue: document.getElementById('inputIssue').value,
   };
 
-  localStorage.setItem('nurseRecords3', JSON.stringify(records));
+  try { localStorage.setItem('nurseRecords3', JSON.stringify(records)); }
+  catch(e) { showToast('記録の更新に失敗しました: ' + (e && e.message ? e.message : e)); return; }
+  try { localStorage.removeItem('nurse_techo_autosave'); } catch(e) {}
   currentEditId = null;
   showToast('記録を更新しました ✓');
 
@@ -1278,7 +1300,8 @@ function closeDeleteModal() {
 function confirmDelete() {
   if (!pendingDeleteId) return;
   records = records.filter(x => x.id !== pendingDeleteId);
-  localStorage.setItem('nurseRecords3', JSON.stringify(records));
+  try { localStorage.setItem('nurseRecords3', JSON.stringify(records)); }
+  catch(e) { showToast('削除の保存に失敗しました: ' + (e && e.message ? e.message : e)); }
   pendingDeleteId = null;
   document.getElementById('deleteModal').classList.remove('show');
   showToast('記録を削除しました');
@@ -1304,11 +1327,12 @@ try {
     aiSettings.apiKey = saved.apiKey || '';
   }
 } catch(e) {}
-// ── 共通キー（gemini_api_key）と同期 ──
+// ── 共通キー（gemini_api_key）を正とする。旧設定の古いキーで巻き戻さない ──
+function isValidGeminiKeyNT(v){ return /^AIza[0-9A-Za-z_-]{20,}$/.test(String(v||'').trim()); }
 try {
   const sharedKey = localStorage.getItem('gemini_api_key');
-  if (sharedKey && !aiSettings.apiKey) aiSettings.apiKey = sharedKey;
-  if (aiSettings.apiKey) localStorage.setItem('gemini_api_key', aiSettings.apiKey);
+  if (isValidGeminiKeyNT(sharedKey)) aiSettings.apiKey = sharedKey;
+  else if (!isValidGeminiKeyNT(aiSettings.apiKey)) aiSettings.apiKey = '';
 } catch(e) {}
 
 function loadSettingsUI() {
@@ -1318,20 +1342,24 @@ function loadSettingsUI() {
   sel.innerHTML = GEMINI_MODELS.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
   sel.value = GEMINI_MODELS.some(m => m.value === aiSettings.model) ? aiSettings.model : 'gemini-3.5-flash-lite';
   aiSettings.model = sel.value;
-  document.getElementById('aiInfo').innerHTML = GEMINI_INFO + ' APIキーはこのデバイスのみに保存され、外部に送信されません。';
+  document.getElementById('aiInfo').innerHTML = GEMINI_INFO + ' APIキーはこのブラウザにのみ保存されます。AI分析の際、APIキーと入力内容はGoogle（Gemini）へ送信されます。患者さんを特定できる情報（氏名・ID等）は入力しないでください。';
   document.getElementById('apiKeyInput').value = aiSettings.apiKey || '';
   updateKeyStatus();
 }
 
 function onApiKeyInput() {
-  aiSettings.apiKey = document.getElementById('apiKeyInput').value.trim();
+  const v = document.getElementById('apiKeyInput').value.trim();
+  // 空欄・入力途中では共有キーを消さない／伝播しない
+  if (isValidGeminiKeyNT(v)) {
+    aiSettings.apiKey = v;
+    try { localStorage.setItem('gemini_api_key', v); } catch(e) { showToast('APIキーの保存に失敗しました'); }
+  }
   updateKeyStatus();
   saveSettings();
-  try { if (aiSettings.apiKey) localStorage.setItem('gemini_api_key', aiSettings.apiKey); else localStorage.removeItem('gemini_api_key'); } catch(e) {}
 }
 
 function updateKeyStatus() {
-  const key = aiSettings.apiKey;
+  const key = isValidGeminiKeyNT(aiSettings.apiKey) ? aiSettings.apiKey : '';
   const el = document.getElementById('keyStatus');
   if (!key) {
     el.innerHTML = '<div class="key-status-dot none"></div><span>APIキー未設定</span>';
@@ -1358,7 +1386,7 @@ function saveSettings() {
   aiSettings.provider = 'gemini';
   const m = document.getElementById('modelSelect').value;
   aiSettings.model = GEMINI_MODELS.some(x => x.value === m) ? m : 'gemini-3.5-flash-lite';
-  localStorage.setItem('nurseAISettings', JSON.stringify(aiSettings));
+  try { localStorage.setItem('nurseAISettings', JSON.stringify({provider:'gemini', model:aiSettings.model, apiKey:isValidGeminiKeyNT(aiSettings.apiKey)?aiSettings.apiKey:''})); } catch(e) {}
 }
 
 async function testConnection() {
@@ -1533,7 +1561,7 @@ async function exportTxt(id) {
   const text = recordToText(r);
   const d = fmtDate(r.date);
   const filename = `実習記録_${r.date}_${(r.dept || '').replace(/[/\\]/g, '-')}.txt`;
-  if (await downloadText(text, filename)) showToast('テキストファイルを保存しました ✓');
+  if (await downloadText(text, filename)) showToast('テキストファイルを保存しました ✓'); else showToast('保存をキャンセルしました。ファイルは保存されていません');
 }
 
 async function exportAllTxt() {
@@ -1541,7 +1569,7 @@ async function exportAllTxt() {
   const divider = '\n' + '═'.repeat(50) + '\n\n';
   const text = records.map(r => recordToText(r)).join(divider);
   const filename = `実習記録_全件_${new Date().toISOString().slice(0,10)}.txt`;
-  if (await downloadText(text, filename)) showToast(`${records.length}件をエクスポートしました ✓`);
+  if (await downloadText(text, filename)) showToast(`${records.length}件をエクスポートしました ✓`); else showToast('保存をキャンセルしました。ファイルは保存されていません');
 }
 
 
@@ -1559,7 +1587,7 @@ async function saveTextBlobIOSAware(blob, filename) {
       }
     } catch (e) {
       if (e && e.name === 'AbortError') return false; // ユーザーが共有をキャンセル
-      // 共有が使えなければ下のダウンロード／表示にフォールバック
+      showToast('共有シートでの保存に失敗しました。ダウンロード方式で再試行します');
     }
   }
   const url = URL.createObjectURL(blob);
@@ -1661,7 +1689,8 @@ function nurseCaseLabel(r){ return ((r.age||'')+'歳 '+(r.gender||'')+' '+(r.dis
 function sendRecordToKanrenzu(id){
   const r = records.find(x=>x.id===id); if(!r) return;
   const payload = { version:1, savedAt:new Date().toISOString(), recordDate:r.date, caseLabel:nurseCaseLabel(r), recordId:r.id, text:recordToText(r) };
-  try { localStorage.setItem('nurse_techo_record_json', JSON.stringify(payload)); } catch(e) {}
+  try { localStorage.setItem('nurse_techo_record_json', JSON.stringify(payload)); }
+  catch(e) { showToast('関連図ツールへの送信に失敗しました: ' + (e && e.message ? e.message : e)); return; }
   showToast('関連図ツールへ送信しました ✓');
   if (confirm('この記録を関連図ツールへ送りました。\n関連図ツールを別タブで開きますか？（開いたら「📔 ナース手帖から引用」を押してください）')) {
     window.open('https://masayukiosato-ops.github.io/kanrenzu/', '_blank');
@@ -1672,13 +1701,19 @@ function sendRecordTo14k(id){
   const r = records.find(x=>x.id===id); if(!r) return;
   const payload = { version:1, savedAt:new Date().toISOString(), caseLabel:nurseCaseLabel(r),
     inputs:{
+      age_sex:[r.age?r.age+'歳':'', r.gender||''].filter(Boolean).join(' '),
+      diagnosis:r.disease||'',
+      treatment:r.admission||'',
+      hospital_days:'',
+      pre_other:r.history||'',
       vitals:r.soapVital||'',
       resp_circ:[r.soapPhysical, r.soapO].filter(Boolean).join('\n'),
       communication:r.soapS||'',
-      other_info: r.soapA ? '【ナース手帖のアセスメント（'+(r.date||'')+'）】\n'+r.soapA : '',
+      other_info:'',
       learning:r.learning||''
     } };
-  try { localStorage.setItem('nurse_techo_to_14k', JSON.stringify(payload)); } catch(e) {}
+  try { localStorage.setItem('nurse_techo_to_14k', JSON.stringify(payload)); }
+  catch(e) { showToast('14項目ツールへの送信に失敗しました: ' + (e && e.message ? e.message : e)); return; }
   showToast('14項目ツールへ送信しました ✓');
   if (confirm('この記録を14項目ツールへ送りました（再アセスメント用）。\n14項目ツールを別タブで開きますか？')) {
     window.open('https://masayukiosato-ops.github.io/14koumoku/', '_blank');
@@ -1688,7 +1723,8 @@ function sendRecordTo14k(id){
 function sendRecordToMatome(id){
   const r = records.find(x=>x.id===id); if(!r) return;
   const payload = { version:1, savedAt:new Date().toISOString(), recordId:r.id, recordDate:r.date, caseLabel:nurseCaseLabel(r) };
-  try { localStorage.setItem('nurse_techo_to_matome', JSON.stringify(payload)); } catch(e) {}
+  try { localStorage.setItem('nurse_techo_to_matome', JSON.stringify(payload)); }
+  catch(e) { showToast('まとめツールへの送信に失敗しました: ' + (e && e.message ? e.message : e)); return; }
   showToast('まとめツールへ送信しました ✓');
   if (confirm('この記録をまとめ（リフレクション）ツールへ送りました。\nまとめツールを別タブで開きますか？（開いたら「📔 ナース手帖の記録から材料を取り込む」を押してください）')) {
     window.open('https://masayukiosato-ops.github.io/matome/', '_blank');
@@ -1832,14 +1868,14 @@ const text = document.getElementById('reportText').value;
 try{ await navigator.clipboard.writeText(text); showToast('コピーしました ✓');}
 catch(e){
 const ta = document.getElementById('reportText');
-ta.select(); document.execCommand('copy'); showToast('コピーしました ✓');
+ta.select(); const okCopy = document.execCommand('copy'); showToast(okCopy ? 'コピーしました ✓' : 'コピーできませんでした。手動でコピーしてください');
 }
 }
 async function exportReportTxt(){
 const r = records.find(x=>x.id===reportRecordId);
 const text = document.getElementById('reportText').value;
 const filename = '実習レポート_' + (r? r.date: '') + '.txt';
-if(await downloadText(text, filename)) showToast('レポートを保存しました ✓');
+if(await downloadText(text, filename)) showToast('レポートを保存しました ✓'); else showToast('保存をキャンセルしました。ファイルは保存されていません');
 }
 function printReport(){
 const area = document.getElementById('reportPrintArea');
@@ -1850,6 +1886,48 @@ window.addEventListener('afterprint', cleanup);
 window.print();
 setTimeout(cleanup, 1000);
 }
+</script>
+
+<script>
+// ── 入力途中データの自動保存（APIキーは含めない）──
+(function(){
+  var IDS=['inputDate','inputDept','inputTitle','inputAge','inputHistory','inputDisease','inputAdmission','soapS','soapVital','soapPhysical','soapO','soapA','soapP','inputLearning','inputIssue'];
+  var timer=null;
+  function collect(){
+    var values={}; var has=false;
+    IDS.forEach(function(id){var el=document.getElementById(id); if(el){values[id]=el.value; if(String(el.value||'').trim()) has=true;}});
+    values._gender = (typeof selectedGender!=='undefined') ? selectedGender : '';
+    return {values:values, has:has};
+  }
+  function save(){
+    if (typeof currentEditId!=='undefined' && currentEditId) return; // 編集モードでは下書き保存しない
+    var c=collect();
+    try{
+      if(!c.has){ localStorage.removeItem('nurse_techo_autosave'); return; }
+      localStorage.setItem('nurse_techo_autosave', JSON.stringify({savedAt:new Date().toISOString(), values:c.values}));
+    }catch(e){}
+  }
+  function soon(){ clearTimeout(timer); timer=setTimeout(save,600); }
+  window.addEventListener('DOMContentLoaded', function(){
+    IDS.forEach(function(id){var el=document.getElementById(id); if(el){el.addEventListener('input',soon); el.addEventListener('change',soon);}});
+    try{
+      var raw=localStorage.getItem('nurse_techo_autosave');
+      if(raw){
+        var data=JSON.parse(raw);
+        if(data && data.values){
+          IDS.forEach(function(id){var el=document.getElementById(id); if(el && data.values[id]) el.value=data.values[id];});
+          if(data.values._gender && typeof setGender==='function') setGender(data.values._gender);
+          if(typeof updateDevStage==='function') updateDevStage();
+          draftRestoredPending = true;
+          var when=data.savedAt?new Date(data.savedAt).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'';
+          setTimeout(function(){ showToast('↩️ 入力途中の下書きを復元しました（'+when+' 自動保存）。「新規記録」で確認できます'); },600);
+        }
+      }
+    }catch(e){}
+  });
+  window.addEventListener('pagehide', save);
+  document.addEventListener('visibilitychange', function(){ if(document.visibilityState==='hidden') save(); });
+})();
 </script>
 </body>
 </html>
