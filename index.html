@@ -643,7 +643,7 @@ h1{overflow-wrap:anywhere}
         </div>
       </div>
 
-      <div role="alert" style="margin:0 0 12px;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報（氏名・ID等）は入力しないでください。入力内容はAI分析のためGoogle（Gemini）へ送信されます。</div>
+      <div role="alert" style="margin:0 0 12px;padding:10px 14px;background:#fff3cd;border:1px solid #e0a800;border-radius:8px;color:#664d03;font-size:13px;line-height:1.6;">⚠️ 患者さんを特定できる情報（氏名・ID等）は入力しないでください。入力内容はAI分析のためGoogle（Gemini）へ送信されます。<br>OK例：「70代男性、肺炎で入院中、退院調整中」／NG例：氏名・生年月日・病院名・病棟名・入院日、珍しい疾患＋職種＋家族構成など、組み合わせで特定できる情報。<br>使用前に学校・実習先の生成AI利用規定を確認してください。許可されていない場合はAI機能を使わず、入力・整理機能のみ使ってください。</div>
       <!-- 基本情報 -->
       <div class="card">
         <div class="card-title"><div class="card-title-dot"></div>基本情報</div>
@@ -877,7 +877,7 @@ h1{overflow-wrap:anywhere}
         <div class="form-group">
           <label id="apiKeyLabel">Google Gemini APIキー</label>
           <div class="api-key-group">
-            <input type="password" id="apiKeyInput" placeholder="AIza... (Google AI Studio APIキー)" oninput="onApiKeyInput()">
+            <input type="password" id="apiKeyInput" placeholder="APIキー（Google AI Studio）" oninput="onApiKeyInput()">
             <button class="api-key-toggle" onclick="toggleKeyVisibility()" id="keyToggleBtn">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" id="eyeIcon"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
@@ -1586,7 +1586,7 @@ try {
   }
 } catch(e) {}
 // ── 共通キー（gemini_api_key）を正とする。旧設定の古いキーで巻き戻さない ──
-function isValidGeminiKeyNT(v){ return /^AIza[0-9A-Za-z_-]{20,}$/.test(String(v||'').trim()); }
+function isValidGeminiKeyNT(v){ return /^(AIza|AQ\.)[0-9A-Za-z_.-]{20,}$/.test(String(v||'').trim()); }
 try {
   const sharedKey = localStorage.getItem('gemini_api_key');
   if (isValidGeminiKeyNT(sharedKey)) aiSettings.apiKey = sharedKey;
@@ -1595,7 +1595,7 @@ try {
 
 function loadSettingsUI() {
   document.getElementById('apiKeyLabel').textContent = 'Google Gemini APIキー';
-  document.getElementById('apiKeyInput').placeholder = 'AIza... (Google AI Studio APIキー)';
+  document.getElementById('apiKeyInput').placeholder = 'APIキー（Google AI Studio）';
   const sel = document.getElementById('modelSelect');
   sel.innerHTML = GEMINI_MODELS.map(m => `<option value="${m.value}">${m.label}</option>`).join('');
   sel.value = GEMINI_MODELS.some(m => m.value === aiSettings.model) ? aiSettings.model : 'gemini-3.5-flash-lite';
@@ -1698,7 +1698,7 @@ async function callAI(prompt, maxTokens = 3000) {
     if (timedOut || (e && e.name === 'AbortError')) {
       throw new Error('AIの応答が60秒以内に返らなかったため中止しました。回線状況を確認して、もう一度お試しください。');
     }
-    throw new Error('AIへの通信に失敗しました。インターネット接続を確認して、もう一度お試しください。' + (e && e.message ? '（' + e.message + '）' : ''));
+    throw new Error('AIへの通信に失敗しました。インターネット接続を確認して、もう一度お試しください。');
   } finally {
     clearTimeout(timer);
   }
@@ -1710,8 +1710,13 @@ async function callAI(prompt, maxTokens = 3000) {
     throw new Error('AIから読み取れない応答が返りました（HTTP ' + res.status + '）。時間をおいて、もう一度お試しください。');
   }
   if (data.error || !res.ok) {
-    const detail = (data.error && data.error.message) ? data.error.message : '';
-    throw new Error('AI呼び出しに失敗しました（HTTP ' + res.status + '）。APIキーとモデル設定を確認してください。' + (detail ? ' 詳細：' + detail : ''));
+    const st = res.status;
+    const msg = (st === 400) ? '送信内容またはAPIキーに問題があり、AIが受け付けませんでした。APIキーが正しいか確認してください。'
+      : (st === 401 || st === 403) ? 'APIキーが無効か、このキーでは利用できない状態です。Google AI Studioでキーの状態を確認してください。'
+      : (st === 404) ? '使用するAIモデルが見つかりませんでした。時間をおいてもう一度お試しください。続く場合は管理者に連絡してください。'
+      : (st === 429) ? 'AIの利用制限（回数・上限）に達しました。しばらく待ってから、もう一度お試しください。'
+      : 'AIサーバーでエラーが発生しました（コード ' + st + '）。時間をおいて、もう一度お試しください。';
+    throw new Error('AI呼び出しに失敗しました。' + msg);
   }
 
   const blockReason = data.promptFeedback && data.promptFeedback.blockReason;
